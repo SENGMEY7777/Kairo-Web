@@ -1861,7 +1861,7 @@
   height: 100vh;
   min-height: 0;
   grid-template-columns: minmax(360px, 0.9fr) minmax(0, 1.1fr);
-  gap: 16px;
+  gap: 0;
   padding: 0;
   overflow: hidden;
   background: #ffffff;
