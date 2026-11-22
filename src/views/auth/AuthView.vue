@@ -1,15 +1,21 @@
 <template>
-  <div class="auth-page">
+  <div class="auth-page" :class="{ 'auth-page--register': isRegister }">
     <section class="auth-art">
       <div class="brand">
         <BrandMark />
         <span>KAIRO</span>
       </div>
       <div class="art-copy">
-        <h1>Make work<br /><em>feel lighter.</em></h1>
-        <p>One calm workspace for questions, safe automations, and workflows that keep moving.</p>
+        <template v-if="isRegister">
+          <h1>Build, verify,<br /><em>and ship faster.</em></h1>
+          <p>Create your Kairo AI account and turn software ideas into reliable, reviewable workflows.</p>
+        </template>
+        <template v-else>
+          <h1>Make work<br /><em>feel lighter.</em></h1>
+          <p>One calm workspace for questions, safe automations, and workflows that keep moving.</p>
+        </template>
       </div>
-      <span class="art-foot">SMAgen workspace · Secure by design</span>
+      <span class="art-foot">Kairo AI · Autonomous workflows · Secure by design</span>
     </section>
 
     <section class="auth-panel">
@@ -18,9 +24,9 @@
           <BrandMark />
           <span>KAIRO</span>
         </div>
-        <h2>{{ isRegister ? 'Create your account' : 'Welcome back' }}</h2>
+        <h2>{{ isRegister ? 'Create your Kairo account' : 'Welcome back' }}</h2>
         <p class="lead">
-          {{ isRegister ? 'Start building calmer, smarter workflows.' : 'Sign in to continue to your workspace.' }}
+          {{ isRegister ? 'Start building, verifying, and shipping with AI.' : 'Sign in to continue to your workspace.' }}
         </p>
 
         <div v-if="!isRegister" class="auth-tabs">
@@ -61,7 +67,18 @@
 
           <div class="field" :style="{ marginTop: isRegister ? '15px' : '0' }">
             <label for="email">Email address</label>
-            <input id="email" v-model="email" required type="email" autocomplete="email" placeholder="you@example.com" />
+            <input
+              id="email"
+              v-model="email"
+              required
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              :aria-invalid="Boolean(emailError)"
+              aria-describedby="email-error"
+              :class="{ 'input-invalid': emailError }"
+            />
+            <small v-if="emailError" id="email-error" class="field-error">{{ emailError }}</small>
           </div>
 
           <div class="field" style="margin-top: 15px">
@@ -74,14 +91,18 @@
                 :type="showPassword ? 'text' : 'password'"
                 :autocomplete="isRegister ? 'new-password' : 'current-password'"
                 placeholder="••••••••"
+                :aria-invalid="Boolean(passwordError)"
+                aria-describedby="password-error password-hint"
+                :class="{ 'input-invalid': passwordError }"
               />
               <button type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
                 {{ showPassword ? 'Hide' : 'Show' }}
               </button>
             </div>
-            <small v-if="isRegister" class="password-hint">
+            <small v-if="isRegister" id="password-hint" class="password-hint">
               8+ characters, uppercase, lowercase, number, and special character
             </small>
+            <small v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</small>
           </div>
 
           <div v-if="isRegister" class="field" style="margin-top: 15px">
@@ -93,7 +114,11 @@
               type="password"
               autocomplete="new-password"
               placeholder="••••••••"
+              :aria-invalid="Boolean(confirmPasswordError)"
+              aria-describedby="confirm-password-error"
+              :class="{ 'input-invalid': confirmPasswordError }"
             />
+            <small v-if="confirmPasswordError" id="confirm-password-error" class="field-error">{{ confirmPasswordError }}</small>
           </div>
 
           <button class="auth-submit" type="submit" :disabled="auth.loading || countdownSeconds > 0">
@@ -150,6 +175,9 @@ const verificationToken = ref('')
 const registered = ref(false)
 const verificationMessage = ref('')
 const formError = ref('')
+const emailError = ref('')
+const passwordError = ref('')
+const confirmPasswordError = ref('')
 
 const countdownSeconds = ref(0)
 let countdownTimer = null
@@ -203,6 +231,26 @@ onBeforeUnmount(() => {
 
 const isRegister = computed(() => props.mode === 'register')
 
+const validateForm = () => {
+  emailError.value = ''
+  passwordError.value = ''
+  confirmPasswordError.value = ''
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+    emailError.value = 'Please enter a valid email address.'
+  }
+
+  if (isRegister.value && password.value.length < 8) {
+    passwordError.value = 'Password must contain at least 8 characters.'
+  }
+
+  if (isRegister.value && password.value !== confirmPassword.value) {
+    confirmPasswordError.value = 'Passwords do not match.'
+  }
+
+  return !emailError.value && !passwordError.value && !confirmPasswordError.value
+}
+
 const submit = async () => {
   if (countdownSeconds.value > 0) return
   formError.value = ''
@@ -210,11 +258,9 @@ const submit = async () => {
   auth.resetError()
   email.value = email.value.trim()
 
+  if (!validateForm()) return
+
   if (isRegister.value) {
-    if (password.value !== confirmPassword.value) {
-      formError.value = 'Passwords do not match.'
-      return
-    }
     try {
       await auth.register({
         full_name: fullName.value,
@@ -272,7 +318,7 @@ const resend = async () => {
 
 <style scoped>
 .auth-art em {
-  color: #b9c5ff;
+  color: #c4b5fd;
   font-style: normal;
 }
 
@@ -289,8 +335,8 @@ const resend = async () => {
 }
 
 .password-input:focus-within {
-  border-color: #bbb6ff;
-  box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.08);
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
 .password-input input {
@@ -306,10 +352,23 @@ const resend = async () => {
 
 .password-input button {
   padding: 10px 12px;
-  color: #635bff;
+  color: #4f46e5;
   background: transparent;
   font-size: 11px;
   font-weight: 750;
+}
+
+.auth-form input.input-invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08);
+}
+
+.field-error {
+  display: block;
+  margin-top: 5px;
+  color: #dc2626;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .countdown-box {
