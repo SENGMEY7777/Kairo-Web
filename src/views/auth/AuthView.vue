@@ -26,27 +26,10 @@
         </div>
         <h2>{{ isRegister ? 'Create your Kairo account' : 'Welcome back' }}</h2>
         <p class="lead">
-          {{ isRegister ? 'Start building, verifying, and shipping with AI.' : 'Sign in to continue to your workspace.' }}
+          {{ isRegister
+            ? 'Start building, verifying, and shipping with AI.'
+            : 'Sign in to your Kairo workspace to continue building, verifying, and shipping reliable software workflows.' }}
         </p>
-
-        <div v-if="!isRegister" class="auth-tabs">
-          <button
-            class="auth-tab"
-            :class="{ active: accountType === 'DEVELOPER' }"
-            type="button"
-            @click="accountType = 'DEVELOPER'; formError = ''; auth.resetError()"
-          >
-            Developer
-          </button>
-          <button
-            class="auth-tab"
-            :class="{ active: accountType === 'ADMIN' }"
-            type="button"
-            @click="accountType = 'ADMIN'; formError = ''; auth.resetError()"
-          >
-            Admin / Operator
-          </button>
-        </div>
 
         <div v-if="(formError || auth.authError) && countdownSeconds > 0" class="auth-error countdown-box">
           <IconClock :size="15" class="countdown-icon" />
@@ -92,16 +75,13 @@
                 :autocomplete="isRegister ? 'new-password' : 'current-password'"
                 placeholder="••••••••"
                 :aria-invalid="Boolean(passwordError)"
-                aria-describedby="password-error password-hint"
+                aria-describedby="password-error"
                 :class="{ 'input-invalid': passwordError }"
               />
               <button type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
                 {{ showPassword ? 'Hide' : 'Show' }}
               </button>
             </div>
-            <small v-if="isRegister" id="password-hint" class="password-hint">
-              8+ characters, uppercase, lowercase, number, and special character
-            </small>
             <small v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</small>
           </div>
 
@@ -231,6 +211,18 @@ onBeforeUnmount(() => {
 
 const isRegister = computed(() => props.mode === 'register')
 
+const passwordPolicy = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,128}$/
+
+const validatePasswordField = () => {
+  if (!isRegister.value) return true
+
+  passwordError.value = passwordPolicy.test(password.value)
+    ? ''
+    : 'Password must be 8–128 characters and include uppercase, lowercase, number, and one of @$!%*?&.'
+
+  return !passwordError.value
+}
+
 const validateForm = () => {
   emailError.value = ''
   passwordError.value = ''
@@ -240,9 +232,7 @@ const validateForm = () => {
     emailError.value = 'Please enter a valid email address.'
   }
 
-  if (isRegister.value && password.value.length < 8) {
-    passwordError.value = 'Password must contain at least 8 characters.'
-  }
+  if (isRegister.value) validatePasswordField()
 
   if (isRegister.value && password.value !== confirmPassword.value) {
     confirmPasswordError.value = 'Passwords do not match.'
