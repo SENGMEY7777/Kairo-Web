@@ -102,10 +102,36 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true
     authError.value = ''
     try {
-      const payload = accountType === 'ADMIN'
-        ? await api.adminLogin({ email, password })
-        : await api.developerLogin({ email, password })
-      setSession(payload, accountType)
+      let payload
+      let resolvedRole = accountType
+
+      if (accountType === 'ADMIN') {
+        payload = await api.adminLogin({ email, password })
+        resolvedRole = payload?.user?.role || 'ADMIN'
+      } else {
+        try {
+          payload = await api.developerLogin({ email, password })
+          resolvedRole = payload?.user?.role || 'DEVELOPER'
+        } catch (devError) {
+          // If developer login fails with invalid credentials (e.g. user is actually an ADMIN or OPERATOR),
+          // automatically attempt admin login so a single login form works for all roles.
+          const isCredError = devError?.status === 401
+            || devError?.code === 'INVALID_CREDENTIALS'
+            || devError?.message?.includes('Invalid email or password')
+          if (isCredError) {
+            try {
+              payload = await api.adminLogin({ email, password })
+              resolvedRole = payload?.user?.role || 'ADMIN'
+            } catch {
+              throw devError
+            }
+          } else {
+            throw devError
+          }
+        }
+      }
+
+      setSession(payload, resolvedRole)
       return user.value
     } catch (error) {
       authError.value = error instanceof ApiError ? error.message : 'Login failed.'
