@@ -17,7 +17,87 @@
 
       <!-- Flush Edge Scrollable Body -->
       <div class="sidebar-scrollable" @scroll.passive="closeAllMenus">
-        <nav class="side-nav" aria-label="Main navigation">
+        <template v-if="auth.isPrivileged">
+          <section class="side-nav-group">
+            <h2 class="side-nav-group-label">Workspace</h2>
+            <nav class="side-nav" aria-label="Workspace navigation">
+              <RouterLink class="nav-item" to="/overview" active-class="router-link-exact-active" @click="closeMenu">
+                <IconHome :size="16" />
+                <span>Dashboard</span>
+              </RouterLink>
+              <RouterLink
+                class="nav-item"
+                :class="{ 'router-link-exact-active': isAiChatNavActive }"
+                :to="{ name: 'chat' }"
+                exact-active-class="_"
+                active-class="_"
+                @click="newChat"
+              >
+                <IconMessageCircle2 :size="16" />
+                <span>AI Chat & Agent</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/workflows" active-class="router-link-exact-active" @click="closeMenu">
+                <IconGitFork :size="16" />
+                <span>Workflows</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/projects" active-class="router-link-exact-active" @click="closeMenu">
+                <IconFolder :size="16" />
+                <span>Projects</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/artifacts" active-class="router-link-exact-active" @click="closeMenu">
+                <IconFolderOpen :size="16" />
+                <span>Artifacts</span>
+              </RouterLink>
+            </nav>
+          </section>
+
+          <section class="side-nav-group">
+            <h2 class="side-nav-group-label">Operations</h2>
+            <nav class="side-nav" aria-label="Operations navigation">
+              <RouterLink class="nav-item" to="/telemetry" active-class="router-link-exact-active" @click="closeMenu">
+                <IconChartBar :size="16" />
+                <span>Analytics</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/approvals" active-class="router-link-exact-active" @click="closeMenu">
+                <IconShieldCheck :size="16" />
+                <span>Security Approvals</span>
+                <span v-if="pendingApprovalsCount > 0" class="nav-badge-pill">{{ pendingApprovalsCount }}</span>
+              </RouterLink>
+            </nav>
+          </section>
+
+          <section class="side-nav-group">
+            <h2 class="side-nav-group-label">Administration</h2>
+            <nav class="side-nav" aria-label="Administration navigation">
+              <RouterLink class="nav-item" to="/tools" active-class="router-link-exact-active" @click="closeMenu">
+                <IconTool :size="16" />
+                <span>API & Webhooks</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/settings" active-class="router-link-exact-active" @click="closeMenu">
+                <IconSettings :size="16" />
+                <span>Settings</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/admin/users" active-class="router-link-exact-active" @click="closeMenu">
+                <IconUsers :size="16" />
+                <span>Users</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/admin/roles" active-class="router-link-exact-active" @click="closeMenu">
+                <IconShieldCheck :size="16" />
+                <span>Roles & Permissions</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/admin/audit-logs" active-class="router-link-exact-active" @click="closeMenu">
+                <IconFileText :size="16" />
+                <span>Audit Logs</span>
+              </RouterLink>
+              <RouterLink class="nav-item" to="/admin/health" active-class="router-link-exact-active" @click="closeMenu">
+                <IconActivity :size="16" />
+                <span>System Health</span>
+              </RouterLink>
+            </nav>
+          </section>
+        </template>
+
+        <nav v-else class="side-nav" aria-label="Main navigation">
           <RouterLink class="nav-item" to="/overview" active-class="router-link-exact-active" @click="closeMenu">
             <IconHome :size="16" />
             <span>Dashboard</span>
@@ -474,6 +554,9 @@ import {
   IconChevronRight,
   IconTrash,
   IconSettings,
+  IconUsers,
+  IconFileText,
+  IconActivity,
   IconMenu2,
   IconPlus,
   IconChevronDown,
