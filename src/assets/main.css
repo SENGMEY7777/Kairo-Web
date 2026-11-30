@@ -989,6 +989,53 @@
   direction: ltr;
 }
 
+.chat-reconnection-row {
+  margin-top: 18px;
+  margin-bottom: 24px;
+}
+
+.chat-reconnection-status {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 12px 0 8px;
+  color: #8f969b;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.chat-reconnection-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 26px;
+}
+
+.chat-reconnection-line svg {
+  flex: 0 0 auto;
+  color: #92999e;
+}
+
+.chat-reconnection-retry {
+  align-self: flex-start;
+  margin: 2px 0 0 37px;
+  padding: 7px 14px;
+  border: 1px solid #d8dde1;
+  border-radius: 8px;
+  color: #5f6870;
+  background: #f7f8f9;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.chat-reconnection-retry:hover {
+  border-color: #c3cbd1;
+  background: #eef1f3;
+}
+
 .streaming-caret {
   display: inline-block;
   width: 2px;
