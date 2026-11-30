@@ -188,7 +188,32 @@
             </div>
           </div>
 
-          <div v-if="loading && activeMode === 'chat'" class="message-row assistant">
+          <div v-if="chatReconnection?.active" class="message-row assistant chat-reconnection-row">
+            <div class="message-content-box">
+              <div class="assistant-response-wrap">
+                <div class="chat-reconnection-status" role="status" aria-live="polite">
+                  <div
+                    v-for="(line, lineIndex) in chatReconnection.lines"
+                    :key="`${chatReconnection.attempt}-${lineIndex}`"
+                    class="chat-reconnection-line"
+                  >
+                    <IconWifi :size="21" stroke-width="1.8" />
+                    <span>{{ line }}</span>
+                  </div>
+                  <button
+                    v-if="chatReconnection.exhausted && !loading"
+                    class="chat-reconnection-retry"
+                    type="button"
+                    @click="retryPendingChat"
+                  >
+                    Try again
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="loading && activeMode === 'chat' && !chatReconnection?.active" class="message-row assistant">
             <div class="message-content-box">
               <div class="assistant-response-wrap">
                 <div v-if="streamingContent" class="assistant-markdown" v-html="renderMarkdown(streamingContent)"></div>
@@ -426,6 +451,7 @@ import {
   IconArrowUp,
   IconThumbUp,
   IconThumbDown,
+  IconWifi,
 } from '@tabler/icons-vue'
 import { api, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -483,6 +509,8 @@ const isTextareaExpanded = ref(false)
 const activeMode = ref('chat')
 const loading = ref(false)
 const errorMessage = ref('')
+const chatReconnection = ref(null)
+const CHAT_RECONNECT_MAX_ATTEMPTS = 5
 // A workflow start request must never leave the chat in an indefinite
 // loading/awaiting state when the backend or an upstream model stops replying.
 const WORKFLOW_START_TIMEOUT_MS = 45_000
@@ -1696,11 +1724,68 @@ const commitStreamingResponse = () => {
   streamingContent.value = ''
 }
 
+const isChatConnectionError = (error) => {
+  const message = String(error?.message || '').toLowerCase()
+  const status = Number(error?.status || 0)
+  return error?.code === 'NETWORK_ERROR'
+    || (typeof navigator !== 'undefined' && navigator.onLine === false)
+    || (status >= 500 && status <= 599)
+    || /failed to fetch|network error|unable to connect|gemini stream failed|service is temporarily unavailable/.test(message)
+}
+
+const updateChatReconnection = (attempt, exhausted = false) => {
+  const waitingLines = Array.from(
+    { length: Math.min(4, Math.max(0, attempt - 1)) },
+    () => 'Reconnecting... waiting for network',
+  )
+  chatReconnection.value = {
+    active: true,
+    attempt,
+    exhausted,
+    lines: [`Reconnecting ${attempt}/${CHAT_RECONNECT_MAX_ATTEMPTS}`, ...waitingLines],
+  }
+  nextTick(() => scrollToBottom('auto', { force: false }))
+}
+
+const waitForChatReconnect = (signal, attempt) => new Promise((resolve, reject) => {
+  if (signal.aborted) {
+    reject(Object.assign(new Error('The response stream was stopped.'), { name: 'AbortError' }))
+    return
+  }
+
+  let settled = false
+  const delay = typeof navigator !== 'undefined' && navigator.onLine === false
+    ? 2500
+    : Math.min(1000 * attempt, 4000)
+
+  const cleanup = () => {
+    window.removeEventListener('online', onOnline)
+    signal.removeEventListener('abort', onAbort)
+    window.clearTimeout(timer)
+  }
+  const finish = () => {
+    if (settled) return
+    settled = true
+    cleanup()
+    resolve()
+  }
+  const onOnline = () => finish()
+  const onAbort = () => {
+    if (settled) return
+    settled = true
+    cleanup()
+    reject(Object.assign(new Error('The response stream was stopped.'), { name: 'AbortError' }))
+  }
+  const timer = window.setTimeout(finish, delay)
+
+  window.addEventListener('online', onOnline, { once: true })
+  signal.addEventListener('abort', onAbort, { once: true })
+})
+
 const requestChatReply = async (prompt, history, signal, images = []) => {
   stopStreamingReveal()
   targetStreamingContent = ''
   streamingContent.value = ''
-  let receivedChunk = false
 
   const activeProj = projectsStore?.activeProject
   const localDest = inferWorkflowLocalDestination(prompt, currentMessages.value)
@@ -1710,30 +1795,47 @@ const requestChatReply = async (prompt, history, signal, images = []) => {
     workspacePath: activeProj.workspacePath,
   } : null
 
-  try {
-    await api.chatStream(prompt, history, {
-      signal,
-      projectContext,
-      localDestination: localDest,
-      images,
-      onChunk: (chunk) => {
-        if (!chunk) return
-        receivedChunk = true
-        targetStreamingContent += chunk
-        scheduleStreamingReveal()
-      },
-    })
-  } catch (streamError) {
-    if (streamError.name === 'AbortError' || signal.aborted) throw streamError
+  let attempt = 0
+  while (true) {
+    let receivedChunk = false
+    try {
+      await api.chatStream(prompt, history, {
+        signal,
+        projectContext,
+        localDestination: localDest,
+        images,
+        onChunk: (chunk) => {
+          if (!chunk) return
+          receivedChunk = true
+          targetStreamingContent += chunk
+          scheduleStreamingReveal()
+        },
+      })
+      chatReconnection.value = null
+      break
+    } catch (streamError) {
+      if (streamError.name === 'AbortError' || signal.aborted) throw streamError
 
-    // Preserve the existing history-validation fallback for older API deployments.
-    if (history.length > 0 && !receivedChunk) {
-      const response = await api.chat(prompt, [], { signal, projectContext, localDestination: localDest, images })
-      targetStreamingContent = response?.data?.message || 'I could not generate a response.'
-      streamingContent.value = targetStreamingContent
-      return
+      if (isChatConnectionError(streamError)) {
+        attempt += 1
+        stopStreamingReveal()
+        targetStreamingContent = ''
+        streamingContent.value = ''
+        updateChatReconnection(attempt, attempt >= CHAT_RECONNECT_MAX_ATTEMPTS)
+        if (attempt >= CHAT_RECONNECT_MAX_ATTEMPTS) return
+        await waitForChatReconnect(signal, attempt)
+        continue
+      }
+
+      // Preserve the existing history-validation fallback for older API deployments.
+      if (history.length > 0 && !receivedChunk) {
+        const response = await api.chat(prompt, [], { signal, projectContext, localDestination: localDest, images })
+        targetStreamingContent = response?.data?.message || 'I could not generate a response.'
+        streamingContent.value = targetStreamingContent
+        break
+      }
+      throw streamError
     }
-    throw streamError
   }
 
   if (!targetStreamingContent && !streamingContent.value) {
@@ -1901,6 +2003,7 @@ const submitEditUserMessage = async (index) => {
 
   loading.value = true
   errorMessage.value = ''
+  chatReconnection.value = null
   scrollToBottom()
 
   if (shouldRunWorkflow) {
@@ -1986,6 +2089,7 @@ const retryUserMessage = async (index) => {
 
   loading.value = true
   errorMessage.value = ''
+  chatReconnection.value = null
   scrollToBottom()
 
   try {
@@ -2002,6 +2106,14 @@ const retryUserMessage = async (index) => {
     loading.value = false
     scrollToBottom()
   }
+}
+
+const retryPendingChat = () => {
+  const lastUserIndex = [...currentMessages.value]
+    .map((message, index) => (message?.role === 'user' ? index : -1))
+    .filter((index) => index >= 0)
+    .pop()
+  if (lastUserIndex !== undefined) retryUserMessage(lastUserIndex)
 }
 
 const copyMessage = async (content, index) => {
@@ -2075,6 +2187,7 @@ const send = async () => {
 
   if ((!message && images.length === 0 && files.length === 0) || loading.value) return
   errorMessage.value = ''
+  chatReconnection.value = null
 
   // Respect an explicit Workflow toggle. Otherwise classify the prompt so
   // action requests such as "please fix this URL" reach the workflow runner
@@ -2209,6 +2322,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (activeAbortController) activeAbortController.abort()
   stopStreamingReveal()
   if (pendingScrollRafId !== null && typeof window !== 'undefined') {
     window.cancelAnimationFrame(pendingScrollRafId)
