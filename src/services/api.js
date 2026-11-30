@@ -157,6 +157,17 @@ const parseStreamPayload = (payload) => {
   }
 }
 
+const getStreamFailureMessage = (value) => {
+  const text = String(value || '').replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+
+  if (/gemini\s+stream\s+failed|gemini\s+service\s+is\s+temporarily\s+unavailable|service\s+is\s+temporarily\s+unavailable/i.test(text)) {
+    return 'The Gemini service is temporarily unavailable. Waiting to reconnect.'
+  }
+
+  return ''
+}
+
 const streamChat = async (message, history = [], options = {}) => {
   const { signal, onChunk, projectContext, localDestination, images = [], headers: optionHeaders = {} } = options
   const headers = new Headers(optionHeaders)
@@ -205,6 +216,10 @@ const streamChat = async (message, history = [], options = {}) => {
 
   const emit = (text) => {
     if (!text) return
+    const streamFailure = getStreamFailureMessage(text)
+    if (streamFailure) {
+      throw new ApiError(streamFailure, 503, 'GEMINI_STREAM_UNAVAILABLE', { message: text })
+    }
     accumulated += text
     onText(text)
   }
