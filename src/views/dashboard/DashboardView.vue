@@ -1747,21 +1747,23 @@ const updateChatReconnection = (attempt, exhausted = false) => {
   nextTick(() => scrollToBottom('auto', { force: false }))
 }
 
-const waitForChatReconnect = (signal, attempt) => new Promise((resolve, reject) => {
+const waitForChatReconnect = (signal, attempt, options = {}) => new Promise((resolve, reject) => {
   if (signal.aborted) {
     reject(Object.assign(new Error('The response stream was stopped.'), { name: 'AbortError' }))
     return
   }
 
+  const waitForNetwork = options.waitForNetwork === true
   let settled = false
   const delay = typeof navigator !== 'undefined' && navigator.onLine === false
     ? 2500
     : Math.min(1000 * attempt, 4000)
+  let timer = null
 
   const cleanup = () => {
     window.removeEventListener('online', onOnline)
     signal.removeEventListener('abort', onAbort)
-    window.clearTimeout(timer)
+    if (timer !== null) window.clearTimeout(timer)
   }
   const finish = () => {
     if (settled) return
@@ -1776,7 +1778,9 @@ const waitForChatReconnect = (signal, attempt) => new Promise((resolve, reject) 
     cleanup()
     reject(Object.assign(new Error('The response stream was stopped.'), { name: 'AbortError' }))
   }
-  const timer = window.setTimeout(finish, delay)
+  if (!waitForNetwork) {
+    timer = window.setTimeout(finish, delay)
+  }
 
   window.addEventListener('online', onOnline, { once: true })
   signal.addEventListener('abort', onAbort, { once: true })
@@ -1822,7 +1826,14 @@ const requestChatReply = async (prompt, history, signal, images = []) => {
         targetStreamingContent = ''
         streamingContent.value = ''
         updateChatReconnection(attempt, attempt >= CHAT_RECONNECT_MAX_ATTEMPTS)
-        if (attempt >= CHAT_RECONNECT_MAX_ATTEMPTS) return
+        if (attempt >= CHAT_RECONNECT_MAX_ATTEMPTS) {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            await waitForChatReconnect(signal, attempt, { waitForNetwork: true })
+            attempt = 0
+            continue
+          }
+          return
+        }
         await waitForChatReconnect(signal, attempt)
         continue
       }
