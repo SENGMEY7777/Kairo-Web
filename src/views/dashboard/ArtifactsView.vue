@@ -213,7 +213,7 @@ const load = async () => {
       (r) => !hiddenSet.has(String(getWorkflowRunId(r) || r?.id))
     )
 
-    // Fetch full run details with tasks for recent runs in parallel (up to 20 runs)
+  
     const detailedRuns = await Promise.all(
       rawRuns.slice(0, 20).map(async (runItem) => {
         try {
