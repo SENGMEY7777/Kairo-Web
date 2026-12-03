@@ -290,8 +290,8 @@ const copyKey = async () => {
 }
 
 const logout = async () => {
+  await router.replace({ name: 'chat' })
   await auth.logout()
-  router.push('/login')
 }
 </script>
 
