@@ -38,8 +38,7 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: views.landing,
-      meta: { title: 'Schedule Management for Autonomous Agents' },
+      redirect: { name: 'chat' },
     },
     {
       path: '/home',
