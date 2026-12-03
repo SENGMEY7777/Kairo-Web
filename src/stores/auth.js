@@ -174,6 +174,21 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const loginWithGithub = async (code) => {
+    loading.value = true
+    authError.value = ''
+    try {
+      const payload = await api.exchangeGithubCode({ code })
+      setSession(payload, 'DEVELOPER')
+      return user.value
+    } catch (error) {
+      authError.value = error instanceof ApiError ? error.message : 'GitHub login failed.'
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
   const logout = async () => {
     try {
       if (isAuthenticated.value) {
@@ -209,6 +224,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateUser,
     login,
     loginWithGoogle,
+    loginWithGithub,
     register,
     logout,
     clearSession,
