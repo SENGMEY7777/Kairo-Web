@@ -303,6 +303,8 @@ const streamChat = async (message, history = [], options = {}) => {
 export const api = {
   developerLogin: (body) => request('/developers/login', json('POST', body)),
   developerRegister: (body) => request('/developers/register', json('POST', body)),
+  getDeveloperProfile: () => request('/developers/profile/me'),
+  updateDeveloperProfile: (body) => request('/developers/profile', json('PUT', body)),
   resendVerification: (email) => request('/developers/resend-verification', json('POST', { email })),
   verifyEmail: (token) => request(`/developers/verify-email?token=${encodeURIComponent(token)}`),
   developerLogout: () => request('/developers/logout', { method: 'DELETE' }),
@@ -311,6 +313,7 @@ export const api = {
   adminLogin: (body) => request('/admin/auth/login', json('POST', body)),
   adminLogout: () => request('/admin/auth/logout', { method: 'DELETE' }),
   createAdminApiKey: () => request('/admin/auth/api-keys', json('POST', {})),
+  getAllUsers: () => request('/admin/users'),
   getAdminModule: (module) => request(`/admin/${encodeURIComponent(module)}`),
 
   chat: (message, history = [], options = {}) => {
