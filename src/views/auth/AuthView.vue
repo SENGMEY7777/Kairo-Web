@@ -1,72 +1,107 @@
 <template>
-  <div class="auth-page" :class="{ 'auth-page--register': isRegister, 'auth-page--recovery': isPasswordRecovery }">
+  <div class="auth-page auth-page--split" :class="{ 'auth-page--recovery': isPasswordRecovery }">
+    <aside class="auth-showcase" aria-label="KAIRO Workspace overview">
+      <div class="auth-orb auth-orb--blue" aria-hidden="true"></div>
+      <div class="auth-orb auth-orb--glass-lg" aria-hidden="true"></div>
+      <div class="auth-orb auth-orb--glass-sm" aria-hidden="true"></div>
+      <div class="auth-orb auth-orb--edge" aria-hidden="true"></div>
+
+      <div class="auth-showcase-brand">
+        <BrandMark />
+        <span>KAIRO</span>
+      </div>
+
+      <div class="auth-showcase-bottom">
+        <div class="auth-showcase-copy">
+          <h2>Build reliable workflows, one step at a time</h2>
+          <p>
+            Your workspace, code context, and chats stay protected.<br />
+            Approve tool execution and file edits before changes apply.<br />
+            Monitor workflow runs, artifacts, and usage anytime.
+          </p>
+        </div>
+
+        <div class="auth-showcase-pill">
+          <div class="auth-pill-badges" aria-hidden="true">
+            <span class="auth-pill-badge auth-pill-badge--kairo">
+              <img :src="logoKairoUrl" alt="" />
+            </span>
+            <span class="auth-pill-badge auth-pill-badge--chat">
+              <IconMessageCircle2 :size="15" stroke-width="2" />
+            </span>
+            <span class="auth-pill-badge auth-pill-badge--dag">
+              <IconGitFork :size="15" stroke-width="2" />
+            </span>
+          </div>
+          <div class="auth-pill-text">
+            <strong>KAIRO AI Workspace</strong>
+            <span>Real-time chat, file analysis, and governed workflows.</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
     <section class="auth-panel">
       <form class="auth-form" @submit.prevent="submit">
-        <div class="brand">
+        <div class="auth-form-logo">
           <BrandMark />
-          <span>KAIRO</span>
         </div>
-        <h2>{{ isRegister ? 'Create your Kairo account' : isOtpStep ? 'Enter verification code' : isForgotPasswordStep ? 'Choose a new password' : isForgot ? 'Forgot your password?' : isReset ? 'Choose a new password' : 'Welcome back' }}</h2>
+        <h1>{{ isOtpStep ? 'Enter verification code' : isForgotPasswordStep ? 'Choose a new password' : isForgot ? 'Forgot your password?' : isReset ? 'Choose a new password' : 'Welcome to KAIRO' }}</h1>
         <p class="lead">
-          {{ isRegister
-            ? 'Start building, verifying, and shipping with AI.'
-            : isOtpStep
-              ? 'Enter the 6-character code sent to your email address.'
-              : isForgotPasswordStep
-                ? 'Create a new password with at least 8 characters, including uppercase, lowercase, number, and symbol.'
-            : isForgot
-              ? 'Enter your email and we will send a verification code if an account exists.'
-              : isReset
-                ? 'Create a new password with at least 8 characters, including uppercase, lowercase, number, and symbol.'
-                : 'Sign in to your Kairo workspace to continue building, verifying, and shipping reliable software workflows.' }}
+          {{ isOtpStep
+            ? 'Enter the 6-character code sent to your email address.'
+            : isForgotPasswordStep
+              ? 'Create a new password with at least 8 characters, including uppercase, lowercase, number, and symbol.'
+              : isForgot
+                ? 'Enter your email and we will send a verification code if an account exists.'
+                : isReset
+                  ? 'Create a new password with at least 8 characters, including uppercase, lowercase, number, and symbol.'
+                  : 'Sign in to your account to get started' }}
         </p>
 
-        <div v-if="(formError || auth.authError) && countdownSeconds > 0" class="auth-error countdown-box">
+        <div v-if="(formError || auth.authError) && countdownSeconds > 0" class="auth-error countdown-box" role="status" aria-live="polite">
           <IconClock :size="15" class="countdown-icon" />
           <span>Too many authentication attempts. Please try again in <strong>{{ formatCountdown(countdownSeconds) }}</strong>.</span>
         </div>
-        <div v-else-if="formError || auth.authError" class="auth-error">
+        <div v-else-if="formError || auth.authError" class="auth-error" role="alert" aria-live="polite">
           {{ formError || auth.authError }}
         </div>
-        <div v-if="verificationMessage" class="auth-success">
+        <div v-if="verificationMessage" class="auth-success" role="status" aria-live="polite">
           {{ verificationMessage }}
         </div>
 
         <div v-if="passwordResetCompleted" class="reset-complete">
-          <div class="auth-success">{{ verificationMessage }}</div>
           <RouterLink class="auth-submit reset-link-button" to="/login">Back to sign in</RouterLink>
         </div>
 
-        <template v-else-if="!registered">
-          <div v-if="isRegister" class="field">
-            <label for="name">Full name</label>
-            <input id="name" v-model="fullName" required autocomplete="name" placeholder="Alex Rivers" />
+        <template v-else>
+          <div v-if="!isPasswordRecovery" class="oauth-stack">
+            <a class="oauth-button" :href="`${apiBaseUrl}/developer/auth/google`">
+              <OAuthProviderIcon provider="google" :size="18" />
+              <span>Continue with Google</span>
+            </a>
+            <a class="oauth-button" :href="`${apiBaseUrl}/developer/auth/github`">
+              <OAuthProviderIcon provider="github" :size="18" />
+              <span>Continue with GitHub</span>
+            </a>
           </div>
 
-          <div v-if="isRegister" class="field" style="margin-top: 15px">
-            <label for="phone">Phone number</label>
-            <input id="phone" v-model="phoneNumber" type="tel" autocomplete="tel" placeholder="+85512345678" />
+          <div v-if="!isPasswordRecovery" class="oauth-divider">
+            <span>Or</span>
           </div>
 
-          <div v-if="isRegister" class="field" style="margin-top: 15px">
-            <label for="gender">Gender</label>
-            <select id="gender" v-model="gender" autocomplete="sex">
-              <option value="">Prefer not to say</option>
-              <option value="MALE">Male</option>
-              <option value="FEMALE">Female</option>
-              <option value="OTHER">Other</option>
-            </select>
-          </div>
-
-          <div v-if="!isReset && !isOtpStep && !isForgotPasswordStep" class="field" :style="{ marginTop: isRegister ? '15px' : '0' }">
-            <label for="email">Email address</label>
+          <div v-if="!isReset && !isOtpStep && !isForgotPasswordStep" class="field">
+            <label for="email">Email</label>
             <input
               id="email"
               v-model="email"
+              name="email"
               required
               type="email"
               autocomplete="email"
-              placeholder="you@example.com"
+              spellcheck="false"
+              enterkeyhint="done"
+              placeholder="Enter your email"
               :aria-invalid="Boolean(emailError)"
               aria-describedby="email-error"
               :class="{ 'input-invalid': emailError }"
@@ -78,15 +113,17 @@
             Code sent to <strong>{{ email }}</strong>
           </div>
 
-          <div v-if="isOtpStep" class="field" style="margin-top: 15px">
+          <div v-if="isOtpStep" class="field" style="margin-top: 12px">
             <label for="otp">Verification code</label>
             <input
               id="otp"
               v-model="otp"
+              name="otp"
               required
               inputmode="text"
               autocomplete="one-time-code"
               maxlength="6"
+              enterkeyhint="done"
               placeholder="ABC123"
               :aria-invalid="Boolean(otpError)"
               aria-describedby="otp-error"
@@ -95,16 +132,18 @@
             <small v-if="otpError" id="otp-error" class="field-error">{{ otpError }}</small>
           </div>
 
-          <div v-if="!isForgot || isForgotPasswordStep" class="field" style="margin-top: 15px">
-            <label for="password">{{ isReset ? 'New password' : 'Password' }}</label>
+          <div v-if="isReset || isForgotPasswordStep" class="field" style="margin-top: 12px">
+            <label for="password">New password</label>
             <div class="password-input">
               <input
                 id="password"
                 v-model="password"
+                name="password"
                 required
                 :type="showPassword ? 'text' : 'password'"
-                :autocomplete="isRegister || isReset ? 'new-password' : 'current-password'"
-                placeholder="••••••••"
+                autocomplete="new-password"
+                enterkeyhint="next"
+                placeholder="Enter new password"
                 :aria-invalid="Boolean(passwordError)"
                 aria-describedby="password-error"
                 :class="{ 'input-invalid': passwordError }"
@@ -116,15 +155,17 @@
             <small v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</small>
           </div>
 
-          <div v-if="isRegister || isReset || isForgotPasswordStep" class="field" style="margin-top: 15px">
+          <div v-if="isReset || isForgotPasswordStep" class="field" style="margin-top: 12px">
             <label for="confirm">Confirm password</label>
             <input
               id="confirm"
               v-model="confirmPassword"
+              name="confirm-password"
               required
               type="password"
               autocomplete="new-password"
-              placeholder="••••••••"
+              enterkeyhint="done"
+              placeholder="Confirm your password"
               :aria-invalid="Boolean(confirmPasswordError)"
               aria-describedby="confirm-password-error"
               :class="{ 'input-invalid': confirmPasswordError }"
@@ -137,43 +178,19 @@
             <button class="text-btn" type="button" :disabled="isSubmitting" @click="requestOtp">Resend code</button>
           </div>
 
-          <div v-if="!isRegister && !isForgot && !isReset" class="forgot-link-row">
-            <RouterLink class="forgot-link" to="/forgot-password">Forgot password?</RouterLink>
-          </div>
-
           <button class="auth-submit" type="submit" :disabled="auth.loading || isSubmitting || countdownSeconds > 0">
-            {{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isRegister ? 'Create account' : isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : 'Sign in')) }}
+            {{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : 'Continue')) }}
           </button>
         </template>
 
-        <template v-else>
-          <div class="field">
-            <label for="verify-token">Verification token</label>
-            <input id="verify-token" v-model="verificationToken" placeholder="Paste the token from your email" />
-          </div>
-          <div class="form-actions">
-            <button class="secondary-btn" type="button" @click="resend">Resend email</button>
-            <button class="primary-btn" type="button" @click="verify">Verify email</button>
-          </div>
-        </template>
+        <p v-if="isPasswordRecovery" class="auth-switch">
+          Remembered your credentials?
+          <RouterLink to="/login">Back to sign in</RouterLink>
+        </p>
 
-        <div v-if="!isPasswordRecovery && !registered" class="oauth-divider">
-          <span>or continue with</span>
-        </div>
-        <a v-if="!isPasswordRecovery && !registered" class="oauth-button" :href="`${apiBaseUrl}/developer/auth/google`">
-          <OAuthProviderIcon provider="google" :size="18" />
-          Continue with Google
-        </a>
-        <a v-if="!isPasswordRecovery && !registered" class="oauth-button" :href="`${apiBaseUrl}/developer/auth/github`">
-          <OAuthProviderIcon provider="github" :size="18" />
-          Continue with GitHub
-        </a>
-
-        <p class="auth-switch">
-          {{ isRegister || isPasswordRecovery ? 'Already have an account?' : 'New to KAIRO?' }}
-          <RouterLink :to="isRegister || isPasswordRecovery ? '/login' : '/register'">
-            {{ isRegister || isPasswordRecovery ? 'Sign in' : 'Create an account' }}
-          </RouterLink>
+        <p class="auth-legal-note">
+          Secure authentication for your KAIRO workspace —
+          <RouterLink to="/chat">Return to KAIRO Chat</RouterLink>
         </p>
       </form>
     </section>
@@ -182,11 +199,11 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { IconClock } from '@tabler/icons-vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { IconClock, IconMessageCircle2, IconGitFork } from '@tabler/icons-vue'
+import logoKairoUrl from '@/assets/logo-kairo.png'
 import BrandMark from '@/components/branding/BrandMark.vue'
 import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
-import { isInternalRedirect } from '@/app/router'
 import { api, apiBaseUrl, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 
@@ -194,20 +211,13 @@ const props = defineProps({
   mode: { type: String, default: 'login' },
 })
 
-const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 
-const accountType = ref('DEVELOPER')
 const email = ref(String(route.query.email || ''))
 const password = ref('')
-const fullName = ref('')
-const phoneNumber = ref('')
-const gender = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
-const verificationToken = ref('')
-const registered = ref(false)
 const verificationMessage = ref('')
 const formError = ref('')
 const emailError = ref('')
@@ -270,7 +280,6 @@ onBeforeUnmount(() => {
   if (countdownTimer) clearInterval(countdownTimer)
 })
 
-const isRegister = computed(() => props.mode === 'register')
 const isForgot = computed(() => props.mode === 'forgot')
 const isReset = computed(() => props.mode === 'reset')
 const isOtpStep = computed(() => isForgot.value && recoveryStep.value === 'otp')
@@ -281,7 +290,7 @@ const resetToken = computed(() => String(route.query.token || route.query.reset_
 const passwordPolicy = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,128}$/
 
 const validatePasswordField = () => {
-  if (!isRegister.value && !isReset.value) return true
+  if (!isReset.value && !isForgotPasswordStep.value) return true
 
   passwordError.value = passwordPolicy.test(password.value)
     ? ''
@@ -300,9 +309,9 @@ const validateForm = () => {
     emailError.value = 'Please enter a valid email address.'
   }
 
-  if (isRegister.value || isReset.value || isForgotPasswordStep.value) validatePasswordField()
+  if (isReset.value || isForgotPasswordStep.value) validatePasswordField()
 
-  if ((isRegister.value || isReset.value || isForgotPasswordStep.value) && password.value !== confirmPassword.value) {
+  if ((isReset.value || isForgotPasswordStep.value) && password.value !== confirmPassword.value) {
     confirmPasswordError.value = 'Passwords do not match.'
   }
 
@@ -405,26 +414,6 @@ const submit = async () => {
 
   if (!validateForm()) return
 
-  if (isRegister.value) {
-    try {
-      await auth.register({
-        full_name: fullName.value,
-        email: email.value,
-        password: password.value,
-        phone_number: phoneNumber.value || null,
-        gender: gender.value || null,
-      })
-      registered.value = true
-      verificationMessage.value = 'Account created. Check your email for the verification link, then sign in.'
-    } catch (error) {
-      if (error?.status === 429 || error?.code === 'AUTH_RATE_LIMITED' || error?.retryAfter) {
-        startCountdown(error.retryAfter || parseSecondsFromText(error.message) || 900)
-      }
-      formError.value = error instanceof ApiError ? error.message : 'Registration failed.'
-    }
-    return
-  }
-
   if (isForgot.value && recoveryStep.value === 'email') {
     await requestOtp()
     return
@@ -445,92 +434,192 @@ const submit = async () => {
     return
   }
 
-  try {
-    await auth.login({
-      email: email.value,
-      password: password.value,
-      accountType: accountType.value,
-    })
-    const redirect = String(route.query.redirect || '')
-    router.replace(isInternalRedirect(redirect) ? redirect : { name: 'chat' })
-  } catch (error) {
-    if (error?.status === 429 || error?.code === 'AUTH_RATE_LIMITED' || error?.retryAfter) {
-      startCountdown(error.retryAfter || parseSecondsFromText(error.message) || 900)
-    }
-    formError.value = error instanceof ApiError ? error.message : 'Login failed.'
-  }
-}
-
-const verify = async () => {
-  formError.value = ''
-  try {
-    await api.verifyEmail(verificationToken.value.trim())
-    verificationMessage.value = 'Email verified. You can sign in now.'
-    registered.value = false
-  } catch (error) {
-    formError.value = error instanceof ApiError ? error.message : 'Verification failed.'
-  }
-}
-
-const resend = async () => {
-  formError.value = ''
-  try {
-    await api.resendVerification(email.value)
-    verificationMessage.value = 'A new verification link has been sent.'
-  } catch (error) {
-    formError.value = error instanceof ApiError ? error.message : 'Unable to resend verification email.'
-  }
+  formError.value = 'Email sign-in without a password is not available yet. Please continue with Google or GitHub.'
 }
 </script>
 
 <style scoped>
+.auth-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 28px;
+  border: 1px solid #e6ecf7;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #fafcff 0%, #eff4ff 48%, #dce7ff 100%);
+  overflow: hidden;
+}
+
+.auth-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.auth-orb--blue {
+  top: 28%;
+  right: 2%;
+  width: 156px;
+  height: 156px;
+  background: radial-gradient(circle at 35% 30%, #93c5fd 0%, #3b82f6 58%, #2563eb 100%);
+  filter: blur(2px);
+  opacity: 0.9;
+}
+
+.auth-orb--glass-lg {
+  top: -120px;
+  right: -70px;
+  width: 470px;
+  height: 470px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85) 0%, rgba(241, 245, 255, 0.45) 68%, rgba(219, 234, 254, 0.35) 100%);
+  backdrop-filter: blur(18px);
+}
+
+.auth-orb--glass-sm {
+  bottom: -90px;
+  right: -130px;
+  width: 440px;
+  height: 440px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(235, 243, 255, 0.35) 65%, rgba(191, 219, 254, 0.3) 100%);
+  backdrop-filter: blur(22px);
+}
+
+.auth-orb--edge {
+  bottom: 24%;
+  left: -34px;
+  width: 68px;
+  height: 68px;
+  background: radial-gradient(circle at 70% 35%, #60a5fa 0%, #2563eb 78%);
+  filter: blur(2px);
+  opacity: 0.75;
+}
+
+.auth-showcase-brand {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.auth-showcase-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth-showcase-copy h2 {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: clamp(20px, 2vw, 24px);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.auth-showcase-copy p {
+  margin: 0;
+  color: #475569;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.auth-showcase-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.auth-pill-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.auth-pill-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.auth-pill-badge + .auth-pill-badge {
+  margin-left: -8px;
+}
+
+.auth-pill-badge--kairo {
+  background: #09090b;
+}
+
+.auth-pill-badge--kairo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.auth-pill-badge--chat {
+  color: #4f46e5;
+  background: #eef2ff;
+}
+
+.auth-pill-badge--dag {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+.auth-pill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.auth-pill-text strong {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.auth-pill-text span {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.auth-form-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
 .auth-panel .field {
   margin-top: 0;
 }
 
-.forgot-link-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
-}
-
-.forgot-link {
-  color: #4f46e5;
-  font-size: 12px;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.forgot-link:hover {
-  text-decoration: underline;
-}
-
-.reset-complete {
+.oauth-stack {
   display: grid;
-  gap: 14px;
-}
-
-.reset-link-button {
-  display: block;
-  text-align: center;
-  text-decoration: none;
-}
-
-.oauth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 22px 0 14px;
-  color: #94a3b8;
-  font-size: 12px;
-}
-
-.oauth-divider::before,
-.oauth-divider::after {
-  content: '';
-  height: 1px;
-  flex: 1;
-  background: #e2e8f0;
+  gap: 10px;
 }
 
 .oauth-button {
@@ -539,24 +628,54 @@ const resend = async () => {
   justify-content: center;
   gap: 10px;
   min-height: 44px;
-  border: 1px solid #d7dce5;
+  padding: 0 16px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  color: #1f2937;
-  background: #fff;
-  font-size: 13px;
-  font-weight: 700;
+  color: #111827;
+  background: #f3f4f6;
+  font-size: 13.5px;
+  font-weight: 550;
   text-decoration: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .oauth-button:hover {
-  border-color: #a5b4fc;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
-  transform: translateY(-1px);
+  border-color: #e5e7eb;
+  background: #eaecef;
+}
+
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #e5e7eb;
+}
+
+.reset-complete {
+  display: grid;
+  gap: 14px;
+}
+
+.reset-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .otp-email-note {
-  margin-top: 15px;
+  margin-top: 12px;
   color: #64748b;
   font-size: 13px;
   line-height: 1.5;
@@ -594,33 +713,41 @@ const resend = async () => {
 .password-input {
   display: flex;
   align-items: center;
-  border: 1px solid #e7e9ef;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
-  background: #fbfcfd;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .password-input:focus-within {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
 }
 
-.password-input input {
+.auth-form .password-input input {
   min-width: 0;
   flex: 1;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 
-.password-input input:focus {
+.auth-form .password-input input:focus {
+  border: 0;
   box-shadow: none;
 }
 
 .password-input button {
   padding: 10px 12px;
-  color: #4f46e5;
+  color: #4b5563;
   background: transparent;
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.password-input button:hover {
+  color: #111827;
 }
 
 .auth-form input.input-invalid {
@@ -632,7 +759,7 @@ const resend = async () => {
   display: block;
   margin-top: 5px;
   color: #dc2626;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.4;
 }
 
@@ -658,8 +785,32 @@ const resend = async () => {
   color: #9f1239;
 }
 
+.auth-legal-note {
+  margin: 14px 0 0;
+  color: #64748b;
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-legal-note a {
+  color: #2563eb;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.auth-legal-note a:hover {
+  text-decoration: underline;
+}
+
 .auth-submit:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .auth-showcase {
+    display: none;
+  }
 }
 </style>
