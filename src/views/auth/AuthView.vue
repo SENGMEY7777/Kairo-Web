@@ -1,27 +1,5 @@
 <template>
   <div class="auth-page" :class="{ 'auth-page--register': isRegister, 'auth-page--recovery': isPasswordRecovery }">
-    <section class="auth-art">
-      <div class="brand">
-        <BrandMark />
-        <span>KAIRO</span>
-      </div>
-      <div class="art-copy">
-        <template v-if="isRegister">
-          <h1>Build, verify,<br /><em>and ship faster.</em></h1>
-          <p>Create your Kairo AI account and turn software ideas into reliable, reviewable workflows.</p>
-        </template>
-        <template v-else-if="isPasswordRecovery">
-          <h1>Get back to<br /><em>your workspace.</em></h1>
-          <p>Use a secure verification code to choose a new password and return to your Kairo workspace.</p>
-        </template>
-        <template v-else>
-          <h1>Make work<br /><em>feel lighter.</em></h1>
-          <p>One calm workspace for questions, safe automations, and workflows that keep moving.</p>
-        </template>
-      </div>
-      <span class="art-foot">Kairo AI · Autonomous workflows · Secure by design</span>
-    </section>
-
     <section class="auth-panel">
       <form class="auth-form" @submit.prevent="submit">
         <div class="brand">
@@ -220,7 +198,7 @@ const route = useRoute()
 const auth = useAuthStore()
 
 const accountType = ref('DEVELOPER')
-const email = ref('')
+const email = ref(String(route.query.email || ''))
 const password = ref('')
 const fullName = ref('')
 const phoneNumber = ref('')
@@ -505,11 +483,6 @@ const resend = async () => {
 </script>
 
 <style scoped>
-.auth-art em {
-  color: #c4b5fd;
-  font-style: normal;
-}
-
 .auth-panel .field {
   margin-top: 0;
 }
