@@ -1,5 +1,105 @@
 <template>
-  <DashboardLayout :recent-items="runs">
+  <main v-if="!auth.isAuthenticated" class="guest-chat-page">
+    <aside class="guest-chat-sidebar" aria-label="Guest navigation">
+      <nav class="guest-menu" aria-label="Guest menu">
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconHome :size="22" stroke-width="1.8" />
+          <span>Dashboard</span>
+        </button>
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconMessageCircle2 :size="22" stroke-width="1.8" />
+          <span>AI Chat &amp; Agent</span>
+        </button>
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconGitFork :size="22" stroke-width="1.8" />
+          <span>Workflows (DAG)</span>
+        </button>
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconFolder :size="22" stroke-width="1.8" />
+          <span>Artifacts</span>
+        </button>
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconChartBar :size="22" stroke-width="1.8" />
+          <span>Telemetry &amp; Costs</span>
+        </button>
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconTool :size="22" stroke-width="1.8" />
+          <span>Tool Integrations</span>
+        </button>
+        <button class="guest-menu-item" type="button" @click="openLoginModal">
+          <IconBook :size="22" stroke-width="1.8" />
+          <span>Template Library</span>
+        </button>
+      </nav>
+
+      <section class="guest-chat-prompt" aria-labelledby="guest-chat-title">
+        <div class="guest-chat-copy">
+          <h1 id="guest-chat-title">Get responses<br />tailored to you</h1>
+          <p>Log in to get answers based on saved chats, plus create images and upload files.</p>
+          <button type="button" class="guest-chat-login" @click="openLoginModal">Log in</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="guest-chat-main" aria-hidden="true"></section>
+
+    <div
+      v-if="isLoginModalOpen"
+      class="guest-login-overlay"
+      role="presentation"
+      @click.self="closeLoginModal"
+    >
+      <section
+        class="guest-login-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guest-login-title"
+      >
+        <button
+          type="button"
+          class="guest-login-close"
+          aria-label="Close login dialog"
+          @click="closeLoginModal"
+        >
+          <IconX :size="24" stroke-width="2" />
+        </button>
+
+        <h2 id="guest-login-title">Log in or sign up</h2>
+        <p class="guest-login-description">You’ll get smarter responses and can upload files,<br />images, and more.</p>
+
+        <div class="guest-login-providers">
+          <a class="guest-login-provider" :href="`${apiBaseUrl}/developer/auth/google`">
+            <span class="guest-provider-mark google-mark" aria-hidden="true">G</span>
+            <span>Continue with Google</span>
+          </a>
+          <a class="guest-login-provider" :href="`${apiBaseUrl}/developer/auth/github`">
+            <span class="guest-provider-mark github-mark" aria-hidden="true">GH</span>
+            <span>Continue with GitHub</span>
+          </a>
+        </div>
+
+        <div class="guest-login-divider" aria-hidden="true">
+          <span></span>
+          <strong>OR</strong>
+          <span></span>
+        </div>
+
+        <form class="guest-email-login" @submit.prevent="continueWithEmail">
+          <input
+            v-model="emailLoginValue"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="Email address"
+            aria-label="Email address"
+          />
+          <button type="submit">Continue</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <DashboardLayout v-else :recent-items="runs">
     <div class="dashboard-page">
       <!-- Hidden File Picker (accepts code, docs, images, any files) -->
       <input
@@ -452,8 +552,15 @@ import {
   IconThumbUp,
   IconThumbDown,
   IconWifi,
+  IconHome,
+  IconMessageCircle2,
+  IconGitFork,
+  IconFolder,
+  IconTool,
+  IconBook,
+  IconChartBar,
 } from '@tabler/icons-vue'
-import { api, ApiError } from '@/services/api'
+import { api, apiBaseUrl, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useProjectsStore } from '@/stores/projects'
@@ -474,6 +581,22 @@ const router = useRouter()
 const auth = useAuthStore()
 const chatStore = useChatStore()
 const projectsStore = useProjectsStore()
+const isLoginModalOpen = ref(false)
+const emailLoginValue = ref('')
+
+const openLoginModal = () => {
+  isLoginModalOpen.value = true
+}
+
+const closeLoginModal = () => {
+  isLoginModalOpen.value = false
+}
+
+const continueWithEmail = () => {
+  const email = emailLoginValue.value.trim()
+  if (!email) return
+  router.push({ name: 'login', query: { redirect: '/chat', email } })
+}
 
 const openWorkflowDestination = (runId) => {
   let targetRunId = runId
@@ -2162,6 +2285,7 @@ const messageTimeLabel = (value) => {
 }
 
 const loadRuns = async () => {
+  if (!auth.isAuthenticated) return
   try {
     const response = await api.listRuns()
     const hiddenSet = new Set(
@@ -2366,6 +2490,390 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+
+.guest-chat-page {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100vh;
+  min-height: 100vh;
+  width: 100%;
+  background: #ffffff;
+  color: #111827;
+}
+
+.guest-chat-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.guest-sidebar-header {
+  flex: 0 0 auto;
+  padding: 20px 16px 12px;
+}
+
+.guest-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 18px;
+  color: #111827;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.guest-search-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dfe3ea;
+  border-radius: 9px;
+  color: #9aa3b2;
+  background: #ffffff;
+}
+
+.guest-search-box input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  color: #111827;
+  background: transparent;
+  font-size: 15px;
+}
+
+.guest-search-box input::placeholder {
+  color: #9aa3b2;
+}
+
+.guest-search-shortcut {
+  padding: 2px 7px;
+  border: 1px solid #dfe3ea;
+  border-radius: 6px;
+  color: #7a8494;
+  background: #f5f6f8;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.guest-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 24px 16px 16px;
+  overflow-y: auto;
+}
+
+.guest-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #17181d;
+  background: transparent;
+  font-size: 16px;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.guest-menu-item:hover {
+  background: #f3f4f6;
+}
+
+.guest-menu-item span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guest-menu-external {
+  margin-left: auto;
+  color: #6b7280;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.guest-chat-main {
+  min-width: 0;
+  min-height: 0;
+  background: #ffffff;
+}
+
+.guest-chat-prompt {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  min-height: 250px;
+  padding: 28px 20px 30px;
+  border-top: 1px solid #e5e7eb;
+  box-sizing: border-box;
+}
+
+.guest-chat-copy {
+  width: 100%;
+  max-width: 240px;
+}
+
+.guest-chat-copy h1 {
+  margin: 0;
+  color: #111111;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+
+.guest-chat-copy p {
+  margin: 18px 0 22px;
+  color: #111111;
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+
+.guest-chat-login {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  color: #111111;
+  background: #f3f3f3;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.guest-chat-login:hover {
+  background: #e9e9e9;
+}
+
+.guest-chat-login:active {
+  transform: scale(0.99);
+}
+
+.guest-login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(17, 17, 17, 0.52);
+  backdrop-filter: blur(4px);
+}
+
+.guest-login-modal {
+  position: relative;
+  width: min(100%, 896px);
+  max-height: calc(100vh - 48px);
+  padding: 64px 84px 56px;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+  box-sizing: border-box;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.guest-login-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 4px solid #3767ed;
+  border-radius: 50%;
+  color: #111111;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.guest-login-modal h2 {
+  margin: 0;
+  color: #111111;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.guest-login-description {
+  margin: 34px auto 56px;
+  color: #111111;
+  font-size: clamp(20px, 2.5vw, 30px);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.guest-login-providers,
+.guest-email-login {
+  display: grid;
+  gap: 24px;
+}
+
+.guest-login-provider,
+.guest-email-login input,
+.guest-email-login button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 76px;
+  border: 2px solid #d1d1d1;
+  border-radius: 999px;
+  color: #111111;
+  background: #ffffff;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: clamp(20px, 2.3vw, 28px);
+  text-decoration: none;
+}
+
+.guest-login-provider {
+  gap: 18px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.guest-login-provider:hover {
+  border-color: #aaaaaa;
+  background: #fafafa;
+}
+
+.guest-provider-mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.google-mark {
+  color: #4285f4;
+}
+
+.github-mark {
+  color: #111111;
+  font-size: 19px;
+}
+
+.guest-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin: 34px 0;
+  color: #666666;
+  font-size: 20px;
+}
+
+.guest-login-divider span {
+  height: 2px;
+  flex: 1;
+  background: #cccccc;
+}
+
+.guest-login-divider strong {
+  font-weight: 500;
+}
+
+.guest-email-login {
+  gap: 24px;
+}
+
+.guest-email-login input {
+  justify-content: flex-start;
+  padding: 0 34px;
+  outline: none;
+}
+
+.guest-email-login input::placeholder {
+  color: #666666;
+}
+
+.guest-email-login input:focus {
+  border-color: #3767ed;
+  box-shadow: 0 0 0 3px rgba(55, 103, 237, 0.12);
+}
+
+.guest-email-login button {
+  border-color: #111111;
+  color: #ffffff;
+  background: #111111;
+  cursor: pointer;
+}
+
+.guest-email-login button:hover {
+  background: #2a2a2a;
+}
+
+@media (max-width: 700px) {
+  .guest-chat-page {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100vh;
+    height: auto;
+  }
+
+  .guest-chat-main {
+    display: none;
+  }
+
+  .guest-chat-prompt {
+    min-height: 250px;
+    padding: 28px 20px 30px;
+  }
+
+  .guest-chat-login {
+    min-height: 52px;
+    font-size: 18px;
+  }
+
+  .guest-login-modal {
+    padding: 56px 24px 32px;
+    border-radius: 22px;
+  }
+
+  .guest-login-close {
+    top: 14px;
+    right: 14px;
+    width: 48px;
+    height: 48px;
+    border-width: 3px;
+  }
+
+  .guest-login-description {
+    margin: 24px auto 32px;
+  }
+
+  .guest-login-provider,
+  .guest-email-login input,
+  .guest-email-login button {
+    min-height: 62px;
+    font-size: 18px;
+  }
+
+  .guest-login-divider {
+    gap: 14px;
+    margin: 24px 0;
+    font-size: 16px;
+  }
+}
 
 .kairo-hero-logo {
   display: flex;
