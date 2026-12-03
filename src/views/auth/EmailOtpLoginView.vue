@@ -1,92 +1,83 @@
 <template>
-  <div class="auth-page auth-page--split email-otp-page">
-    <aside class="auth-showcase" aria-label="KAIRO Workspace overview">
-      <div class="auth-orb auth-orb--blue" aria-hidden="true"></div>
-      <div class="auth-orb auth-orb--glass-lg" aria-hidden="true"></div>
-      <div class="auth-orb auth-orb--glass-sm" aria-hidden="true"></div>
-      <div class="auth-orb auth-orb--edge" aria-hidden="true"></div>
-
-      <div class="auth-showcase-brand">
-        <BrandMark />
-        <span>KAIRO</span>
-      </div>
-
-      <div class="auth-showcase-bottom">
-        <div class="auth-showcase-copy">
-          <h2>Build reliable workflows, one step at a time</h2>
-          <p>
-            Your workspace, code context, and chats stay protected.<br />
-            Approve tool execution and file edits before changes apply.<br />
-            Monitor workflow runs, artifacts, and usage anytime.
-          </p>
-        </div>
-
-        <div class="auth-showcase-pill">
-          <div class="auth-pill-badges" aria-hidden="true">
-            <span class="auth-pill-badge auth-pill-badge--kairo">
-              <img :src="logoKairoUrl" alt="" />
-            </span>
-            <span class="auth-pill-badge auth-pill-badge--chat">
-              <IconMessageCircle2 :size="15" stroke-width="2" />
-            </span>
-            <span class="auth-pill-badge auth-pill-badge--dag">
-              <IconGitFork :size="15" stroke-width="2" />
-            </span>
-          </div>
-          <div class="auth-pill-text">
-            <strong>KAIRO AI Workspace</strong>
-            <span>Real-time chat, file analysis, and governed workflows.</span>
-          </div>
-        </div>
-      </div>
-    </aside>
+  <div class="auth-page auth-page--split">
+    <AuthShowcase />
 
     <section class="auth-panel">
-      <form class="auth-form oauth-callback-card email-otp-card" @submit.prevent="verifyOtp">
+      <form class="auth-form email-otp-form" @submit.prevent="verifyOtp">
         <div class="auth-form-logo">
           <BrandMark />
         </div>
 
-        <h1>Enter OTP code</h1>
-        <p class="lead">Use the 6-character code we sent to your email, or click the sign-in button in Gmail.</p>
+        <h1>Check your email</h1>
+        <p class="lead">Enter the 6-character sign-in code sent to</p>
 
         <div class="email-otp-recipient">
-          Code sent to <strong>{{ email || 'your email address' }}</strong>
+          <IconMail :size="14" stroke-width="1.9" aria-hidden="true" />
+          <span>{{ email || 'your email address' }}</span>
         </div>
 
-        <div v-if="formError" class="auth-error" role="alert">{{ formError }}</div>
-        <div v-if="message" class="auth-success" role="status">{{ message }}</div>
-
-        <div class="field">
-          <label for="email-login-otp">OTP code</label>
-          <input
-            id="email-login-otp"
-            v-model="otp"
-            inputmode="text"
-            autocomplete="one-time-code"
-            maxlength="6"
-            required
-            autofocus
-            placeholder="ABC123"
-            :aria-invalid="Boolean(otpError)"
-            aria-describedby="email-login-otp-error"
-            :class="{ 'input-invalid': otpError }"
-            @input="otpError = ''"
-          />
-          <small v-if="otpError" id="email-login-otp-error" class="field-error">{{ otpError }}</small>
+        <div v-if="formError" class="auth-error" role="alert" aria-live="polite">
+          {{ formError }}
         </div>
+        <div v-if="message" class="auth-success" role="status" aria-live="polite">
+          {{ message }}
+        </div>
+
+        <fieldset class="otp-fieldset">
+          <div class="otp-label-row">
+            <legend class="otp-legend">Verification code</legend>
+            <span class="otp-format-hint">6 characters</span>
+          </div>
+
+          <div class="otp-cells" @paste.prevent="handleOtpPaste">
+            <input
+              v-for="(_, index) in otpCells"
+              :key="index"
+              :ref="(el) => setOtpCellRef(el, index)"
+              :value="otpCells[index]"
+              type="text"
+              inputmode="text"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="1"
+              :autocomplete="index === 0 ? 'one-time-code' : 'off'"
+              :autofocus="index === 0"
+              :enterkeyhint="index === OTP_LENGTH - 1 ? 'done' : 'next'"
+              :aria-label="`Verification code character ${index + 1} of ${OTP_LENGTH}`"
+              :aria-invalid="Boolean(otpError)"
+              :aria-describedby="otpError ? 'email-login-otp-error' : undefined"
+              class="otp-cell"
+              :class="{ 'is-filled': Boolean(otpCells[index]), 'input-invalid': Boolean(otpError) }"
+              @input="handleCellInput($event, index)"
+              @keydown="handleCellKeydown($event, index)"
+              @focus="handleCellFocus"
+            />
+          </div>
+
+          <small v-if="otpError" id="email-login-otp-error" class="field-error" role="alert">
+            {{ otpError }}
+          </small>
+        </fieldset>
 
         <button class="auth-submit" type="submit" :disabled="auth.loading || isSubmitting">
-          {{ auth.loading || isSubmitting ? 'Verifying…' : 'Continue with OTP code' }}
+          {{ auth.loading || isSubmitting ? 'Verifying…' : 'Verify & sign in' }}
         </button>
 
-        <button class="text-btn email-otp-resend" type="button" :disabled="isSubmitting" @click="resendLink">
-          {{ isSubmitting ? 'Sending…' : 'Send link again' }}
-        </button>
+        <div class="email-otp-actions">
+          <button
+            class="otp-action-btn"
+            type="button"
+            :disabled="isSubmitting || resendCooldown > 0"
+            @click="resendLink"
+          >
+            {{ resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : (isSubmitting ? 'Sending…' : 'Resend code') }}
+          </button>
+          <span class="email-otp-sep" aria-hidden="true">·</span>
+          <RouterLink class="otp-action-link" to="/login">Use a different email</RouterLink>
+        </div>
 
-        <p class="email-otp-hint">Prefer one click? Open Gmail and select <strong>Sign in to KAIRO</strong>.</p>
-        <p class="auth-switch">
-          <RouterLink to="/login">Use a different email</RouterLink>
+        <p class="email-otp-hint">
+          Prefer one click? Open your inbox and select <strong>Sign in to KAIRO</strong>.
         </p>
       </form>
     </section>
@@ -94,67 +85,206 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { IconMessageCircle2, IconGitFork } from '@tabler/icons-vue'
-import logoKairoUrl from '@/assets/logo-kairo.png'
+import { IconMail } from '@tabler/icons-vue'
 import BrandMark from '@/components/branding/BrandMark.vue'
+import AuthShowcase from '@/components/auth/AuthShowcase.vue'
 import { isInternalRedirect } from '@/app/router'
 import { api, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 
+const OTP_LENGTH = 6
+const RESEND_COOLDOWN_SECONDS = 30
+
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
 const email = ref(String(route.query.email || '').trim().toLowerCase())
-const otp = ref('')
+const otpCells = ref(Array(OTP_LENGTH).fill(''))
+const otpCellRefs = ref([])
 const otpError = ref('')
 const formError = ref('')
 const message = ref('')
 const isSubmitting = ref(false)
+const resendCooldown = ref(0)
+let cooldownTimer = null
+
+const otpCode = computed(() => otpCells.value.join('').trim().toUpperCase())
+
+const setOtpCellRef = (el, index) => {
+  if (el) otpCellRefs.value[index] = el
+}
+
+const focusCell = (index) => {
+  nextTick(() => {
+    const target = otpCellRefs.value[index]
+    if (target) {
+      target.focus()
+      target.select?.()
+    }
+  })
+}
+
+const applyOtpString = (raw, startIndex = 0) => {
+  const cleaned = String(raw || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  if (!cleaned) return
+  otpError.value = ''
+
+  const next = [...otpCells.value]
+  const start = cleaned.length >= OTP_LENGTH ? 0 : startIndex
+  let cursor = start
+
+  for (const ch of cleaned) {
+    if (cursor >= OTP_LENGTH) break
+    next[cursor] = ch
+    cursor += 1
+  }
+
+  otpCells.value = next
+  focusCell(Math.min(cursor, OTP_LENGTH - 1))
+}
+
+const handleCellInput = (event, index) => {
+  const raw = event.target.value
+  const cleaned = String(raw || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  otpError.value = ''
+
+  if (!cleaned) {
+    const next = [...otpCells.value]
+    next[index] = ''
+    otpCells.value = next
+    event.target.value = ''
+    return
+  }
+
+  if (cleaned.length > 1) {
+    applyOtpString(cleaned, index)
+    return
+  }
+
+  const next = [...otpCells.value]
+  next[index] = cleaned
+  otpCells.value = next
+  event.target.value = cleaned
+
+  if (index < OTP_LENGTH - 1) {
+    focusCell(index + 1)
+  }
+}
+
+const handleCellKeydown = (event, index) => {
+  if (event.key === 'Backspace') {
+    otpError.value = ''
+    if (otpCells.value[index]) {
+      const next = [...otpCells.value]
+      next[index] = ''
+      otpCells.value = next
+      return
+    }
+    if (index > 0) {
+      event.preventDefault()
+      const next = [...otpCells.value]
+      next[index - 1] = ''
+      otpCells.value = next
+      focusCell(index - 1)
+    }
+    return
+  }
+
+  if (event.key === 'ArrowLeft' && index > 0) {
+    event.preventDefault()
+    focusCell(index - 1)
+  } else if (event.key === 'ArrowRight' && index < OTP_LENGTH - 1) {
+    event.preventDefault()
+    focusCell(index + 1)
+  }
+}
+
+const handleCellFocus = (event) => {
+  event.target.select?.()
+}
+
+const handleOtpPaste = (event) => {
+  const pasted = event.clipboardData?.getData('text') || ''
+  if (!pasted) return
+  const activeIndex = Math.max(0, otpCellRefs.value.indexOf(document.activeElement))
+  applyOtpString(pasted, activeIndex)
+}
+
+const clearOtpCells = () => {
+  otpCells.value = Array(OTP_LENGTH).fill('')
+  focusCell(0)
+}
+
+const startResendCooldown = () => {
+  if (cooldownTimer) clearInterval(cooldownTimer)
+  resendCooldown.value = RESEND_COOLDOWN_SECONDS
+  cooldownTimer = window.setInterval(() => {
+    resendCooldown.value -= 1
+    if (resendCooldown.value <= 0) {
+      clearInterval(cooldownTimer)
+      cooldownTimer = null
+    }
+  }, 1000)
+}
+
+onMounted(() => {
+  focusCell(0)
+})
+
+onBeforeUnmount(() => {
+  if (cooldownTimer) clearInterval(cooldownTimer)
+})
 
 const verifyOtp = async () => {
   formError.value = ''
   message.value = ''
   otpError.value = ''
-  otp.value = otp.value.trim().toUpperCase()
 
   if (!email.value) {
-    formError.value = 'Your email address is missing. Please start again.'
+    formError.value = 'Your email address is missing. Please return to sign in.'
     return
   }
 
-  if (!/^[A-Za-z0-9]{6}$/.test(otp.value)) {
-    otpError.value = 'Enter the 6-character code from your email.'
+  const code = otpCode.value
+  if (!/^[A-Za-z0-9]{6}$/.test(code)) {
+    otpError.value = 'Please enter all 6 characters from your verification email.'
+    const firstEmpty = otpCells.value.findIndex((cell) => !cell)
+    focusCell(firstEmpty >= 0 ? firstEmpty : 0)
     return
   }
 
   isSubmitting.value = true
   try {
-    await auth.loginWithEmailOtp({ email: email.value, otp: otp.value })
+    await auth.loginWithEmailOtp({ email: email.value, otp: code })
     const redirect = String(route.query.redirect || '')
     router.replace(isInternalRedirect(redirect) ? redirect : { name: 'chat' })
   } catch (error) {
-    otpError.value = error instanceof ApiError ? error.message : 'The OTP code is invalid or expired.'
+    otpError.value = error instanceof ApiError ? error.message : 'The verification code is invalid or expired.'
   } finally {
     isSubmitting.value = false
   }
 }
 
 const resendLink = async () => {
+  if (resendCooldown.value > 0) return
   formError.value = ''
   message.value = ''
   otpError.value = ''
+
   if (!email.value) {
-    formError.value = 'Your email address is missing. Please start again.'
+    formError.value = 'Your email address is missing. Please return to sign in.'
     return
   }
 
   isSubmitting.value = true
   try {
     await api.requestEmailLogin(email.value)
-    otp.value = ''
-    message.value = 'A new OTP code and sign-in button were sent to your email.'
+    clearOtpCells()
+    message.value = 'A fresh 6-character code and sign-in button have been sent to your email.'
+    startResendCooldown()
   } catch (error) {
     formError.value = error instanceof ApiError ? error.message : 'Unable to send a new sign-in email.'
   } finally {
@@ -164,205 +294,164 @@ const resendLink = async () => {
 </script>
 
 <style scoped>
-.email-otp-page {
-  min-height: 100vh;
+.email-otp-form {
+  width: min(390px, 100%);
 }
 
-.auth-showcase {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 0;
-  padding: 28px;
-  border: 1px solid #e6ecf7;
-  border-radius: 20px;
-  background: linear-gradient(160deg, #fafcff 0%, #eff4ff 48%, #dce7ff 100%);
-  overflow: hidden;
-}
-
-.auth-orb {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.auth-orb--blue {
-  top: 28%;
-  right: 2%;
-  width: 156px;
-  height: 156px;
-  background: radial-gradient(circle at 35% 30%, #93c5fd 0%, #3b82f6 58%, #2563eb 100%);
-  filter: blur(2px);
-  opacity: 0.9;
-}
-
-.auth-orb--glass-lg {
-  top: -120px;
-  right: -70px;
-  width: 470px;
-  height: 470px;
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85) 0%, rgba(241, 245, 255, 0.45) 68%, rgba(219, 234, 254, 0.35) 100%);
-  backdrop-filter: blur(18px);
-}
-
-.auth-orb--glass-sm {
-  bottom: -90px;
-  right: -130px;
-  width: 440px;
-  height: 440px;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  background: radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(235, 243, 255, 0.35) 65%, rgba(191, 219, 254, 0.3) 100%);
-  backdrop-filter: blur(22px);
-}
-
-.auth-orb--edge {
-  bottom: 24%;
-  left: -34px;
-  width: 68px;
-  height: 68px;
-  background: radial-gradient(circle at 70% 35%, #60a5fa 0%, #2563eb 78%);
-  filter: blur(2px);
-  opacity: 0.75;
-}
-
-.auth-showcase-brand,
-.auth-showcase-bottom {
-  position: relative;
-  z-index: 2;
-}
-
-.auth-showcase-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #0f172a;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-}
-
-.auth-showcase-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.auth-showcase-copy h2 {
-  margin: 0 0 10px;
-  color: #0f172a;
-  font-size: clamp(20px, 2vw, 24px);
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-}
-
-.auth-showcase-copy p {
-  margin: 0;
-  color: #475569;
-  font-size: 13.5px;
-  line-height: 1.65;
-}
-
-.auth-showcase-pill {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
-}
-
-.auth-pill-badges {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.auth-pill-badge {
-  display: inline-grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  overflow: hidden;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-}
-
-.auth-pill-badge + .auth-pill-badge {
-  margin-left: -8px;
-}
-
-.auth-pill-badge--kairo { background: #09090b; }
-.auth-pill-badge--kairo img { width: 100%; height: 100%; object-fit: contain; }
-.auth-pill-badge--chat { color: #4f46e5; background: #eef2ff; }
-.auth-pill-badge--dag { color: #0f172a; background: #e2e8f0; }
-
-.auth-pill-text {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.auth-pill-text strong { color: #0f172a; font-size: 13px; font-weight: 650; line-height: 1.3; }
-.auth-pill-text span { color: #64748b; font-size: 12px; line-height: 1.35; }
-
-.email-otp-card {
-  max-width: 520px;
+.email-otp-form .lead {
+  margin-bottom: 12px;
 }
 
 .email-otp-recipient {
-  margin: 18px 0;
-  padding: 12px;
-  border: 1px solid #dbeafe;
-  border-radius: 10px;
-  color: #475569;
-  background: #eff6ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  margin: 0 auto 22px;
+  padding: 6px 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #0f172a;
+  background: #f8fafc;
   font-size: 13px;
-  line-height: 1.5;
+  font-weight: 550;
 }
 
-.email-otp-recipient strong {
-  color: #1e3a8a;
-  overflow-wrap: anywhere;
+.email-otp-form :deep(.auth-form-logo) {
+  display: flex;
+  justify-content: center;
 }
 
-.email-otp-card input {
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+.email-otp-form {
+  display: flex;
+  flex-direction: column;
 }
 
-.email-otp-resend {
-  display: block;
+.email-otp-recipient span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.otp-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.otp-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.otp-legend {
+  padding: 0;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.otp-format-hint {
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.otp-cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.otp-cell {
   width: 100%;
-  margin-top: 14px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #0f172a;
+  background: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 19px;
+  font-weight: 650;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.otp-cell.is-filled {
+  border-color: #cbd5e1;
+  background: #fcfcfd;
+}
+
+.otp-cell:focus {
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+}
+
+.otp-cell.input-invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08);
+}
+
+.email-otp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.otp-action-btn,
+.otp-action-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.otp-action-btn:hover:not(:disabled),
+.otp-action-link:hover {
+  color: #0f172a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.otp-action-btn:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.email-otp-sep {
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1;
 }
 
 .email-otp-hint {
-  margin: 22px 0 0;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
   color: #64748b;
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.5;
   text-align: center;
 }
 
 .email-otp-hint strong {
   color: #334155;
-}
-
-.email-otp-card .auth-switch {
-  margin-top: 16px;
-}
-
-@media (max-width: 900px) {
-  .auth-showcase {
-    display: none;
-  }
+  font-weight: 600;
 }
 </style>
