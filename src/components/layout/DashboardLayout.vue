@@ -974,8 +974,10 @@ const openAccountSettings = () => {
 const handleAccountLogout = async () => {
   closeAllMenus()
   closeMenu()
+  if (route.name !== 'chat') {
+    await router.replace({ name: 'chat' })
+  }
   await auth.logout()
-  router.push({ name: 'login' })
 }
 
 const handlePin = (item) => {
