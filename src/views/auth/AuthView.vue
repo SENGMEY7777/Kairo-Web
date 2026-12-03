@@ -48,6 +48,21 @@
             <input id="name" v-model="fullName" required autocomplete="name" placeholder="Alex Rivers" />
           </div>
 
+          <div v-if="isRegister" class="field" style="margin-top: 15px">
+            <label for="phone">Phone number</label>
+            <input id="phone" v-model="phoneNumber" type="tel" autocomplete="tel" placeholder="+85512345678" />
+          </div>
+
+          <div v-if="isRegister" class="field" style="margin-top: 15px">
+            <label for="gender">Gender</label>
+            <select id="gender" v-model="gender" autocomplete="sex">
+              <option value="">Prefer not to say</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
           <div class="field" :style="{ marginTop: isRegister ? '15px' : '0' }">
             <label for="email">Email address</label>
             <input
@@ -149,6 +164,8 @@ const accountType = ref('DEVELOPER')
 const email = ref('')
 const password = ref('')
 const fullName = ref('')
+const phoneNumber = ref('')
+const gender = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
 const verificationToken = ref('')
@@ -256,6 +273,8 @@ const submit = async () => {
         full_name: fullName.value,
         email: email.value,
         password: password.value,
+        phone_number: phoneNumber.value || null,
+        gender: gender.value || null,
       })
       registered.value = true
       verificationMessage.value = 'Account created. Check your email for the verification link, then sign in.'
