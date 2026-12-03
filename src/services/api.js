@@ -307,10 +307,17 @@ export const api = {
   updateDeveloperProfile: (body) => request('/developers/profile', json('PUT', body)),
   resendVerification: (email) => request('/developers/resend-verification', json('POST', { email })),
   verifyEmail: (token) => request(`/developers/verify-email?token=${encodeURIComponent(token)}`),
+  // Password recovery is handled by the shared public developer auth routes.
+  // The backend resolves the account by email, including privileged accounts.
+  forgotPassword: (body) => request('/developers/forgot-password', json('POST', body)),
+  sendPasswordResetOtp: (body) => request('/developers/send-otp', json('POST', body)),
+  verifyPasswordResetOtp: (body) => request('/developers/verify-otp', json('POST', body)),
+  resetPassword: (body) => request('/developers/reset-password', json('POST', body)),
   developerLogout: () => request('/developers/logout', { method: 'DELETE' }),
   createDeveloperApiKey: () => request('/developers/api-keys', json('POST', {})),
 
   adminLogin: (body) => request('/admin/auth/login', json('POST', body)),
+  exchangeGoogleCode: (body) => request('/auth/google/exchange', json('POST', body)),
   adminLogout: () => request('/admin/auth/logout', { method: 'DELETE' }),
   createAdminApiKey: () => request('/admin/auth/api-keys', json('POST', {})),
   getAllUsers: (page = 1) => request(`/admin/users?page=${encodeURIComponent(page)}`),
