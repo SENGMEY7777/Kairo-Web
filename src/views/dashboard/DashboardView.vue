@@ -43,37 +43,36 @@
 
     <section class="guest-chat-main" aria-hidden="true"></section>
 
-    <div
-      v-if="isLoginModalOpen"
-      class="guest-login-overlay"
-      role="presentation"
-      @click.self="closeLoginModal"
+    <dialog
+      ref="loginDialogRef"
+      class="guest-login-modal"
+      closedby="any"
+      aria-labelledby="guest-login-title"
+      @close="handleLoginDialogClose"
+      @cancel="handleLoginDialogCancel"
+      @pointerdown="handleLoginDialogPointerDown"
+      @pointerup="handleLoginDialogPointerUp"
     >
-      <section
-        class="guest-login-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="guest-login-title"
-      >
+      <div class="guest-login-card">
         <button
           type="button"
           class="guest-login-close"
           aria-label="Close login dialog"
           @click="closeLoginModal"
         >
-          <IconX :size="24" stroke-width="2" />
+          <IconX :size="18" stroke-width="2" />
         </button>
 
-        <h2 id="guest-login-title">Log in or sign up</h2>
-        <p class="guest-login-description">You’ll get smarter responses and can upload files,<br />images, and more.</p>
+        <h1 id="guest-login-title" class="guest-login-title">Log in or sign up</h1>
+        <p class="guest-login-description">You’ll get smarter responses and can upload files, images, and more.</p>
 
         <div class="guest-login-providers">
           <a class="guest-login-provider" :href="`${apiBaseUrl}/developer/auth/google`">
-            <span class="guest-provider-mark google-mark" aria-hidden="true">G</span>
+            <OAuthProviderIcon provider="google" :size="20" />
             <span>Continue with Google</span>
           </a>
           <a class="guest-login-provider" :href="`${apiBaseUrl}/developer/auth/github`">
-            <span class="guest-provider-mark github-mark" aria-hidden="true">GH</span>
+            <OAuthProviderIcon provider="github" :size="20" />
             <span>Continue with GitHub</span>
           </a>
         </div>
@@ -90,13 +89,14 @@
             type="email"
             autocomplete="email"
             required
+            autofocus
             placeholder="Email address"
             aria-label="Email address"
           />
           <button type="submit">Continue</button>
         </form>
-      </section>
-    </div>
+      </div>
+    </dialog>
   </main>
 
   <DashboardLayout v-else :recent-items="runs">
@@ -535,6 +535,7 @@ import { useRouter } from 'vue-router'
 import logoKairoUrl from '@/assets/logo-kairo.png'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import WorkflowStream from '@/components/workflow/WorkflowStream.vue'
+import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
 import {
   IconCheck,
   IconCopy,
@@ -581,20 +582,100 @@ const router = useRouter()
 const auth = useAuthStore()
 const chatStore = useChatStore()
 const projectsStore = useProjectsStore()
-const isLoginModalOpen = ref(false)
+const loginDialogRef = ref(null)
 const emailLoginValue = ref('')
 
+let loginDialogPressedOutside = false
+let supportsDisplayTransition
+
+const canTransitionDisplay = () => {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition
+  if (typeof window === 'undefined' || !window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false
+  }
+  const probe = document.createElement('div')
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
+  document.body.appendChild(probe)
+  window.getComputedStyle(probe).display
+  probe.style.display = 'none'
+  supportsDisplayTransition = window.getComputedStyle(probe).display === 'block'
+  probe.remove()
+  return supportsDisplayTransition
+}
+
+const supportsTopLayerExit = () => (
+  typeof window !== 'undefined'
+  && Boolean(window.CSS?.supports?.('overlay', 'auto'))
+  && canTransitionDisplay()
+)
+
+const isPointerOutsideDialog = (event, dialog) => {
+  const rect = dialog.getBoundingClientRect()
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+}
+
+const closeTopLayerDialog = async (dialog) => {
+  if (!dialog?.open) return
+  if (!supportsTopLayerExit()) {
+    dialog.setAttribute('data-closing', '')
+    const animations = dialog.getAnimations({ subtree: true })
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((animation) => animation.finished)),
+        new Promise((resolve) => window.setTimeout(resolve, 400)),
+      ])
+    }
+    if (!dialog.hasAttribute('data-closing')) return
+    dialog.removeAttribute('data-closing')
+  }
+  if (dialog.open) dialog.close()
+}
+
 const openLoginModal = () => {
-  isLoginModalOpen.value = true
+  const dialog = loginDialogRef.value
+  if (!dialog) return
+  dialog.removeAttribute('data-closing')
+  if (!dialog.open) dialog.showModal()
 }
 
 const closeLoginModal = () => {
-  isLoginModalOpen.value = false
+  closeTopLayerDialog(loginDialogRef.value)
+}
+
+const handleLoginDialogCancel = (event) => {
+  if (!supportsTopLayerExit()) {
+    event.preventDefault()
+    closeTopLayerDialog(loginDialogRef.value)
+  }
+}
+
+const handleLoginDialogClose = () => {
+  const dialog = loginDialogRef.value
+  if (!dialog) return
+  dialog.removeAttribute('data-closing')
+  dialog.returnValue = ''
+}
+
+const handleLoginDialogPointerDown = (event) => {
+  const dialog = loginDialogRef.value
+  if (!dialog || (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)) return
+  loginDialogPressedOutside = isPointerOutsideDialog(event, dialog)
+}
+
+const handleLoginDialogPointerUp = (event) => {
+  const dialog = loginDialogRef.value
+  if (!dialog || (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)) return
+  const releasedOutside = isPointerOutsideDialog(event, dialog)
+  if (loginDialogPressedOutside && releasedOutside) {
+    closeLoginModal()
+  }
+  loginDialogPressedOutside = false
 }
 
 const continueWithEmail = () => {
   const email = emailLoginValue.value.trim()
   if (!email) return
+  if (loginDialogRef.value?.open) loginDialogRef.value.close()
   router.push({ name: 'login', query: { redirect: '/chat', email } })
 }
 
@@ -2666,67 +2747,87 @@ onUnmounted(() => {
   transform: scale(0.99);
 }
 
-.guest-login-overlay {
+.guest-login-modal {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(17, 17, 17, 0.52);
-  backdrop-filter: blur(4px);
-}
-
-.guest-login-modal {
-  position: relative;
-  width: min(100%, 896px);
-  max-height: calc(100vh - 48px);
-  padding: 64px 84px 56px;
-  border: 1px solid rgba(17, 17, 17, 0.08);
-  border-radius: 28px;
+  margin: auto;
+  width: min(calc(100vw - 32px), 420px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 20px;
   background: #ffffff;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+  color: #111827;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
   box-sizing: border-box;
   overflow-y: auto;
   text-align: center;
 }
 
-.guest-login-close {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border: 4px solid #3767ed;
-  border-radius: 50%;
-  color: #111111;
-  background: #ffffff;
-  cursor: pointer;
+.guest-login-modal:modal {
+  overscroll-behavior: contain;
 }
 
-.guest-login-modal h2 {
+.guest-login-modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(17, 17, 17, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.guest-login-card {
+  position: relative;
+  padding: 36px 28px 28px;
+}
+
+.guest-login-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: #52525b;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.guest-login-close:hover {
+  color: #111827;
+  background: #f4f4f5;
+}
+
+.guest-login-close:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.guest-login-title {
   margin: 0;
-  color: #111111;
-  font-size: clamp(32px, 4vw, 48px);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.04em;
+  color: #0f172a;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
 }
 
 .guest-login-description {
-  margin: 34px auto 56px;
-  color: #111111;
-  font-size: clamp(20px, 2.5vw, 30px);
-  line-height: 1.35;
-  letter-spacing: -0.02em;
+  margin: 10px auto 24px;
+  max-width: 320px;
+  color: #52525b;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .guest-login-providers,
 .guest-email-login {
   display: grid;
-  gap: 24px;
+  gap: 10px;
 }
 
 .guest-login-provider,
@@ -2736,91 +2837,87 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 76px;
-  border: 2px solid #d1d1d1;
+  height: 46px;
+  border: 1px solid #d4d4d8;
   border-radius: 999px;
-  color: #111111;
+  color: #111827;
   background: #ffffff;
   box-sizing: border-box;
   font: inherit;
-  font-size: clamp(20px, 2.3vw, 28px);
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
 }
 
 .guest-login-provider {
-  gap: 18px;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  gap: 10px;
+  padding: 0 18px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .guest-login-provider:hover {
-  border-color: #aaaaaa;
-  background: #fafafa;
+  border-color: #a1a1aa;
+  background: #f8fafc;
 }
 
-.guest-provider-mark {
-  display: inline-grid;
-  place-items: center;
-  min-width: 30px;
-  font-size: 25px;
-  font-weight: 700;
-}
-
-.google-mark {
-  color: #4285f4;
-}
-
-.github-mark {
-  color: #111111;
-  font-size: 19px;
+.guest-login-provider:focus-visible,
+.guest-email-login button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .guest-login-divider {
   display: flex;
   align-items: center;
-  gap: 26px;
-  margin: 34px 0;
-  color: #666666;
-  font-size: 20px;
+  gap: 12px;
+  margin: 20px 0;
+  color: #71717a;
+  font-size: 12px;
 }
 
 .guest-login-divider span {
-  height: 2px;
+  height: 1px;
   flex: 1;
-  background: #cccccc;
+  background: #e4e4e7;
 }
 
 .guest-login-divider strong {
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .guest-email-login {
-  gap: 24px;
+  gap: 12px;
 }
 
 .guest-email-login input {
   justify-content: flex-start;
-  padding: 0 34px;
+  padding: 0 18px;
+  font-weight: 400;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .guest-email-login input::placeholder {
-  color: #666666;
+  color: #71717a;
 }
 
 .guest-email-login input:focus {
-  border-color: #3767ed;
-  box-shadow: 0 0 0 3px rgba(55, 103, 237, 0.12);
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
 }
 
 .guest-email-login button {
-  border-color: #111111;
+  border-color: #111827;
   color: #ffffff;
-  background: #111111;
+  background: #111827;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .guest-email-login button:hover {
-  background: #2a2a2a;
+  background: #27272a;
 }
 
 @media (max-width: 700px) {
@@ -2845,33 +2942,11 @@ onUnmounted(() => {
   }
 
   .guest-login-modal {
-    padding: 56px 24px 32px;
-    border-radius: 22px;
+    border-radius: 18px;
   }
 
-  .guest-login-close {
-    top: 14px;
-    right: 14px;
-    width: 48px;
-    height: 48px;
-    border-width: 3px;
-  }
-
-  .guest-login-description {
-    margin: 24px auto 32px;
-  }
-
-  .guest-login-provider,
-  .guest-email-login input,
-  .guest-email-login button {
-    min-height: 62px;
-    font-size: 18px;
-  }
-
-  .guest-login-divider {
-    gap: 14px;
-    margin: 24px 0;
-    font-size: 16px;
+  .guest-login-card {
+    padding: 32px 20px 24px;
   }
 }
 
@@ -3431,6 +3506,60 @@ onUnmounted(() => {
   .workflow-skip-btn,
   .workflow-submit-btn {
     flex: 1;
+  }
+}
+</style>
+
+<style>
+dialog.guest-login-modal {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.guest-login-modal {
+    transform: scale(0.96);
+  }
+}
+
+dialog.guest-login-modal[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1);
+
+    @starting-style {
+      transform: scale(0.96);
+    }
+  }
+}
+
+dialog.guest-login-modal::backdrop {
+  background-color: rgba(17, 17, 17, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.guest-login-modal[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(17, 17, 17, 0.48);
+
+  @starting-style {
+    background-color: rgba(17, 17, 17, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.guest-login-modal {
+    transition-duration: 0.1s;
   }
 }
 </style>
