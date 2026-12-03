@@ -72,6 +72,8 @@ const iconMap = {
 }
 
 .stat-card {
+	position: relative;
+	overflow: hidden;
 	min-width: 0;
 	padding: 22px 24px;
 	border: 1px solid #eef0f4;
@@ -80,8 +82,18 @@ const iconMap = {
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	transition: all 0.2s ease;
+	transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.stat-card::after {
+	position: absolute;
+	inset: 0;
+	content: '';
+	background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), transparent 45%);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.25s ease;
 }
 
 .stat-card.is-clickable {
@@ -90,8 +102,27 @@ const iconMap = {
 
 .stat-card:hover {
 	border-color: #cbd5e1;
-	transform: translateY(-2px);
-	box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+	transform: translateY(-4px);
+	box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+}
+
+.stat-card:hover::after,
+.stat-card:focus-visible::after {
+	opacity: 1;
+}
+
+.stat-card:focus-visible {
+	outline: 3px solid rgba(135, 81, 255, 0.28);
+	outline-offset: 3px;
+}
+
+.stat-icon {
+	transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stat-card:hover .stat-icon {
+	transform: translateY(-2px) scale(1.06);
+	box-shadow: 0 6px 12px rgba(15, 23, 42, 0.08);
 }
 
 .stat-card.is-active {
@@ -179,6 +210,19 @@ const iconMap = {
 .red {
 	color: #ef4444;
 	background: #fef2f2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.stat-card,
+	.stat-card::after,
+	.stat-icon {
+		transition: none;
+	}
+
+	.stat-card:hover,
+	.stat-card:hover .stat-icon {
+		transform: none;
+	}
 }
 
 @media (max-width: 1000px) {
