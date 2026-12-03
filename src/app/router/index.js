@@ -52,7 +52,7 @@ const router = createRouter({
       path: '/chat',
       name: 'chat',
       component: views.chat,
-      meta: { ...dashboardMeta, title: 'AI Chat & Agent' },
+      meta: { layout: 'dashboard', title: 'AI Chat & Agent' },
     },
     {
       path: '/overview',
