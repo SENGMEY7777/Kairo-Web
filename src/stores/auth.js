@@ -189,6 +189,21 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const loginWithEmailToken = async (tokenValue) => {
+    loading.value = true
+    authError.value = ''
+    try {
+      const payload = await api.exchangeEmailLogin(tokenValue)
+      setSession(payload, 'DEVELOPER')
+      return user.value
+    } catch (error) {
+      authError.value = error instanceof ApiError ? error.message : 'Email sign-in failed.'
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
   const logout = async () => {
     try {
       if (isAuthenticated.value) {
@@ -225,6 +240,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     loginWithGoogle,
     loginWithGithub,
+    loginWithEmailToken,
     register,
     logout,
     clearSession,
