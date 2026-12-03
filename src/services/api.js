@@ -304,6 +304,7 @@ export const api = {
   developerLogin: (body) => request('/developers/login', json('POST', body)),
   requestEmailLogin: (email) => request('/developers/login-link', json('POST', { email })),
   exchangeEmailLogin: (token) => request('/developers/email-login/exchange', json('POST', { token })),
+  verifyEmailLoginOtp: (body) => request('/developers/email-login/verify-otp', json('POST', body)),
   developerRegister: (body) => request('/developers/register', json('POST', body)),
   getDeveloperProfile: () => request('/developers/profile/me'),
   updateDeveloperProfile: (body) => request('/developers/profile', json('PUT', body)),
