@@ -172,9 +172,7 @@ const router = createRouter({
     {
       path: '/register',
       name: 'register',
-      component: views.auth,
-      props: { mode: 'register' },
-      meta: { guestOnly: true, title: 'Create account' },
+      redirect: { name: 'login' },
     },
     {
       path: '/forgot-password',
