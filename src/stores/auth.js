@@ -204,6 +204,21 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const loginWithEmailOtp = async ({ email, otp }) => {
+    loading.value = true
+    authError.value = ''
+    try {
+      const payload = await api.verifyEmailLoginOtp({ email, otp })
+      setSession(payload, 'DEVELOPER')
+      return user.value
+    } catch (error) {
+      authError.value = error instanceof ApiError ? error.message : 'Email OTP sign-in failed.'
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
   const logout = async () => {
     try {
       if (isAuthenticated.value) {
@@ -241,6 +256,7 @@ export const useAuthStore = defineStore('auth', () => {
     loginWithGoogle,
     loginWithGithub,
     loginWithEmailToken,
+    loginWithEmailOtp,
     register,
     logout,
     clearSession,
