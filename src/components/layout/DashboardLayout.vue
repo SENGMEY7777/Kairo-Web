@@ -146,7 +146,7 @@
           </RouterLink>
         </nav>
 
-        <div class="project-sidebar-section">
+        <div v-if="auth.isAuthenticated" class="project-sidebar-section">
           <div class="project-sidebar-header">
             <RouterLink class="project-sidebar-title" to="/projects" @click="closeMenu">
               <span>Projects</span>
@@ -321,7 +321,7 @@
           </div>
         </div>
 
-        <div v-if="unassignedItems.length || !projectsStore.projects.length" class="side-section">
+        <div v-if="auth.isAuthenticated && (unassignedItems.length || !projectsStore.projects.length)" class="side-section">
           <div class="side-label-row">
             <span class="side-label">Chats and tasks</span>
           </div>
@@ -418,7 +418,7 @@
       </div>
 
       <!-- Fixed Sidebar Footer -->
-      <div class="sidebar-footer">
+      <div v-if="auth.isAuthenticated" class="sidebar-footer">
         <div class="sidebar-footer-inner">
           <button
             class="account-card"
@@ -479,42 +479,49 @@
     <div v-if="mobileOpen" class="sidebar-backdrop" @click="closeMenu"></div>
 
     <section class="content-shell">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="mobile-menu" type="button" aria-label="Open menu" @click="mobileOpen = !mobileOpen">
-            <IconMenu2 :size="18" />
-          </button>
-          <span
-            v-if="route.name === 'chat' && chatStore.activeSession?.title"
-            class="topbar-chat-title"
-            :title="chatStore.activeSession.title"
-          >
-            {{ chatStore.activeSession.title }}
-          </span>
+      <header class="topbar" :class="{ 'guest-topbar': !auth.isAuthenticated }">
+        <div v-if="!auth.isAuthenticated" class="guest-topbar-copy">
+          <h1>Get responses<br />tailored to you</h1>
+          <p>Log in to get answers based on saved chats, plus create images and upload files.</p>
+          <button class="guest-topbar-login" type="button" @click="emit('guest-login')">Log in</button>
         </div>
-        <div class="top-actions">
-          <button class="new-chat-btn" type="button" @click="newChat">
-            <IconPlus :size="14" />
-            <span>New Chat</span>
-          </button>
-          <button
-            class="avatar header-avatar"
-            :class="{ 'has-img': avatarSrc && !avatarError }"
-            type="button"
-            aria-label="Open settings"
-            title="Settings"
-            @click="router.push('/settings')"
-          >
-            <img
-              v-if="avatarSrc && !avatarError"
-              :src="avatarSrc"
-              :alt="auth.displayName"
-              class="avatar-img"
-              @error="handleAvatarError"
-            />
-            <span v-else>{{ auth.initials }}</span>
-          </button>
-        </div>
+        <template v-else>
+          <div class="topbar-left">
+            <button class="mobile-menu" type="button" aria-label="Open menu" @click="mobileOpen = !mobileOpen">
+              <IconMenu2 :size="18" />
+            </button>
+            <span
+              v-if="route.name === 'chat' && chatStore.activeSession?.title"
+              class="topbar-chat-title"
+              :title="chatStore.activeSession.title"
+            >
+              {{ chatStore.activeSession.title }}
+            </span>
+          </div>
+          <div class="top-actions">
+            <button class="new-chat-btn" type="button" @click="newChat">
+              <IconPlus :size="14" />
+              <span>New Chat</span>
+            </button>
+            <button
+              class="avatar header-avatar"
+              :class="{ 'has-img': avatarSrc && !avatarError }"
+              type="button"
+              aria-label="Open settings"
+              title="Settings"
+              @click="router.push('/settings')"
+            >
+              <img
+                v-if="avatarSrc && !avatarError"
+                :src="avatarSrc"
+                :alt="auth.displayName"
+                class="avatar-img"
+                @error="handleAvatarError"
+              />
+              <span v-else>{{ auth.initials }}</span>
+            </button>
+          </div>
+        </template>
       </header>
       <main class="page-content">
         <slot />
@@ -576,6 +583,7 @@ import { api } from '@/services/api'
 const props = defineProps({
   recentItems: { type: Array, default: () => [] },
 })
+const emit = defineEmits(['guest-login'])
 
 const router = useRouter()
 const route = useRoute()
@@ -1897,6 +1905,29 @@ const unassignedItems = computed(() => {
   padding: 8px 10px 10px 10px;
   border-top: 1px solid #e5e7eb;
   background: #ffffff;
+}
+
+.guest-sidebar-footer {
+  padding: 16px;
+}
+
+.guest-sidebar-login {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  color: #111111;
+  background: #f3f3f3;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.guest-sidebar-login:hover {
+  background: #e9e9e9;
+}
+
+.guest-sidebar-login:active {
+  transform: scale(0.99);
 }
 
 .topbar-chat-title {
