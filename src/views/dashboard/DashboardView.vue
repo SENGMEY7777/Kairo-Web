@@ -1,35 +1,47 @@
 <template>
   <main v-if="!auth.isAuthenticated" class="guest-chat-page">
     <aside class="guest-chat-sidebar" aria-label="Guest navigation">
+      <div class="guest-sidebar-header">
+        <div class="guest-brand">
+          <BrandMark />
+          <span>KAIRO</span>
+        </div>
+
+        <label class="guest-search-box">
+          <IconSearch :size="15" />
+          <input
+            ref="guestSearchInputRef"
+            v-model="guestSearchQuery"
+            type="text"
+            placeholder="Search"
+            aria-label="Search"
+            @keydown.enter.prevent="openLoginModal"
+          />
+          <button
+            v-if="guestSearchQuery"
+            type="button"
+            class="guest-search-clear"
+            aria-label="Clear search"
+            @click.stop="guestSearchQuery = ''"
+          >
+            <IconX :size="13" />
+          </button>
+          <span v-else class="guest-search-shortcut">⌘K</span>
+        </label>
+      </div>
+
       <nav class="guest-menu" aria-label="Guest menu">
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconHome :size="22" stroke-width="1.8" />
-          <span>Dashboard</span>
+        <button
+          v-for="item in filteredGuestMenuItems"
+          :key="item.label"
+          class="guest-menu-item"
+          type="button"
+          @click="openLoginModal"
+        >
+          <component :is="item.icon" :size="20" stroke-width="1.8" />
+          <span>{{ item.label }}</span>
         </button>
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconMessageCircle2 :size="22" stroke-width="1.8" />
-          <span>AI Chat &amp; Agent</span>
-        </button>
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconGitFork :size="22" stroke-width="1.8" />
-          <span>Workflows (DAG)</span>
-        </button>
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconFolder :size="22" stroke-width="1.8" />
-          <span>Artifacts</span>
-        </button>
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconChartBar :size="22" stroke-width="1.8" />
-          <span>Telemetry &amp; Costs</span>
-        </button>
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconTool :size="22" stroke-width="1.8" />
-          <span>Tool Integrations</span>
-        </button>
-        <button class="guest-menu-item" type="button" @click="openLoginModal">
-          <IconBook :size="22" stroke-width="1.8" />
-          <span>Template Library</span>
-        </button>
+        <p v-if="!filteredGuestMenuItems.length" class="guest-menu-empty">No matching sections</p>
       </nav>
 
       <section class="guest-chat-prompt" aria-labelledby="guest-chat-title">
@@ -536,6 +548,7 @@ import logoKairoUrl from '@/assets/logo-kairo.png'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import WorkflowStream from '@/components/workflow/WorkflowStream.vue'
 import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
+import BrandMark from '@/components/branding/BrandMark.vue'
 import {
   IconCheck,
   IconCopy,
@@ -553,6 +566,7 @@ import {
   IconThumbUp,
   IconThumbDown,
   IconWifi,
+  IconSearch,
   IconHome,
   IconMessageCircle2,
   IconGitFork,
@@ -583,7 +597,33 @@ const auth = useAuthStore()
 const chatStore = useChatStore()
 const projectsStore = useProjectsStore()
 const loginDialogRef = ref(null)
+const guestSearchInputRef = ref(null)
+const guestSearchQuery = ref('')
 const emailLoginValue = ref('')
+
+const guestMenuItems = [
+  { label: 'Dashboard', icon: IconHome },
+  { label: 'AI Chat & Agent', icon: IconMessageCircle2 },
+  { label: 'Workflows (DAG)', icon: IconGitFork },
+  { label: 'Artifacts', icon: IconFolder },
+  { label: 'Telemetry & Costs', icon: IconChartBar },
+  { label: 'Tool Integrations', icon: IconTool },
+  { label: 'Template Library', icon: IconBook },
+]
+
+const filteredGuestMenuItems = computed(() => {
+  const query = guestSearchQuery.value.trim().toLowerCase()
+  if (!query) return guestMenuItems
+  return guestMenuItems.filter((item) => item.label.toLowerCase().includes(query))
+})
+
+const handleGuestSearchShortcut = (event) => {
+  if (auth.isAuthenticated) return
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    guestSearchInputRef.value?.focus()
+  }
+}
 
 let loginDialogPressedOutside = false
 let supportsDisplayTransition
@@ -2522,6 +2562,7 @@ const onWorkflowRunsUpdated = (event) => {
 onMounted(() => {
   loadRuns()
   window.addEventListener('workflow-runs-updated', onWorkflowRunsUpdated)
+  window.addEventListener('keydown', handleGuestSearchShortcut)
   currentTime.value = new Date()
   timeInterval = window.setInterval(() => {
     currentTime.value = new Date()
@@ -2549,6 +2590,7 @@ onUnmounted(() => {
     resizeRafId = null
   }
   window.removeEventListener('workflow-runs-updated', onWorkflowRunsUpdated)
+  window.removeEventListener('keydown', handleGuestSearchShortcut)
   if (timeInterval) {
     window.clearInterval(timeInterval)
     timeInterval = null
@@ -2588,35 +2630,42 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   border-right: 1px solid #e5e7eb;
-  background: #ffffff;
+  background: #fbfcfd;
 }
 
 .guest-sidebar-header {
   flex: 0 0 auto;
-  padding: 20px 16px 12px;
+  padding: 14px 12px 10px;
 }
 
 .guest-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px 18px;
+  padding: 4px 6px 14px;
   color: #111827;
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 750;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
 }
 
 .guest-search-box {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   height: 36px;
   padding: 0 10px;
-  border: 1px solid #dfe3ea;
-  border-radius: 9px;
-  color: #9aa3b2;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  color: #9ca3af;
   background: #ffffff;
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.guest-search-box:focus-within {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
 }
 
 .guest-search-box input {
@@ -2626,46 +2675,72 @@ onUnmounted(() => {
   outline: 0;
   color: #111827;
   background: transparent;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .guest-search-box input::placeholder {
-  color: #9aa3b2;
+  color: #9ca3af;
 }
 
 .guest-search-shortcut {
-  padding: 2px 7px;
-  border: 1px solid #dfe3ea;
-  border-radius: 6px;
-  color: #7a8494;
-  background: #f5f6f8;
-  font-size: 12px;
-  line-height: 1.2;
+  padding: 2px 5px;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  color: #6b7280;
+  background: #f3f4f6;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.guest-search-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #6b7280;
+  background: transparent;
+  cursor: pointer;
+}
+
+.guest-search-clear:hover {
+  color: #111827;
+  background: #f3f4f6;
 }
 
 .guest-menu {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 24px 16px 16px;
+  padding: 6px 12px 16px;
   overflow-y: auto;
 }
 
 .guest-menu-item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  min-height: 42px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 0 10px;
   border-radius: 8px;
   color: #17181d;
   background: transparent;
-  font-size: 16px;
+  font-size: 14px;
+  font-weight: 500;
   text-align: left;
   transition: background-color 0.15s ease;
+}
+
+.guest-menu-empty {
+  margin: 8px 10px;
+  color: #71717a;
+  font-size: 13px;
 }
 
 .guest-menu-item:hover {
