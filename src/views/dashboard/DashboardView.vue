@@ -64,7 +64,6 @@
         </div>
 
         <div class="guest-main-actions">
-          <RouterLink class="guest-header-signup" to="/register">Sign up</RouterLink>
           <button type="button" class="guest-header-login" @click="openLoginModal">Log in</button>
         </div>
       </header>
@@ -659,7 +658,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import logoKairoUrl from '@/assets/logo-kairo.png'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import WorkflowStream from '@/components/workflow/WorkflowStream.vue'
@@ -3027,36 +3026,21 @@ onUnmounted(() => {
   gap: 8px;
 }
 
-.guest-header-signup,
 .guest-header-login {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 34px;
   padding: 0 15px;
+  border: 1px solid #111827;
   border-radius: 999px;
+  color: #ffffff;
+  background: #111827;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.guest-header-signup {
-  border: 1px solid #e5e7eb;
-  color: #111827;
-  background: #ffffff;
-}
-
-.guest-header-signup:hover {
-  border-color: #d1d5db;
-  background: #f9fafb;
-}
-
-.guest-header-login {
-  border: 1px solid #111827;
-  color: #ffffff;
-  background: #111827;
 }
 
 .guest-header-login:hover {
