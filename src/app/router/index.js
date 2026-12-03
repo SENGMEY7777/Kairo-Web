@@ -26,6 +26,7 @@ const views = {
   settings: () => import('@/views/dashboard/SettingsView.vue'),
   adminModule: () => import('@/views/admin/AdminModuleView.vue'),
   auth: () => import('@/views/auth/AuthView.vue'),
+  googleOAuthCallback: () => import('@/views/auth/GoogleOAuthCallbackView.vue'),
   landing: () => import('@/views/landing/LandingView.vue'),
   notFound: () => import('@/views/NotFoundView.vue'),
 }
@@ -174,6 +175,26 @@ const router = createRouter({
       component: views.auth,
       props: { mode: 'register' },
       meta: { guestOnly: true, title: 'Create account' },
+    },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: views.auth,
+      props: { mode: 'forgot' },
+      meta: { guestOnly: true, title: 'Forgot password' },
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: views.auth,
+      props: { mode: 'reset' },
+      meta: { guestOnly: true, title: 'Reset password' },
+    },
+    {
+      path: '/oauth/google/callback',
+      name: 'google-oauth-callback',
+      component: views.googleOAuthCallback,
+      meta: { title: 'Google sign-in' },
     },
     {
       path: '/:pathMatch(.*)*',
