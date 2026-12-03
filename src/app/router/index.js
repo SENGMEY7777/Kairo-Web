@@ -27,6 +27,7 @@ const views = {
   adminModule: () => import('@/views/admin/AdminModuleView.vue'),
   auth: () => import('@/views/auth/AuthView.vue'),
   googleOAuthCallback: () => import('@/views/auth/GoogleOAuthCallbackView.vue'),
+  githubOAuthCallback: () => import('@/views/auth/GitHubOAuthCallbackView.vue'),
   landing: () => import('@/views/landing/LandingView.vue'),
   notFound: () => import('@/views/NotFoundView.vue'),
 }
@@ -195,6 +196,12 @@ const router = createRouter({
       name: 'google-oauth-callback',
       component: views.googleOAuthCallback,
       meta: { title: 'Google sign-in' },
+    },
+    {
+      path: '/oauth/github/callback',
+      name: 'github-oauth-callback',
+      component: views.githubOAuthCallback,
+      meta: { title: 'GitHub sign-in' },
     },
     {
       path: '/:pathMatch(.*)*',
