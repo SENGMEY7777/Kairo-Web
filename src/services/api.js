@@ -302,6 +302,8 @@ const streamChat = async (message, history = [], options = {}) => {
 
 export const api = {
   developerLogin: (body) => request('/developers/login', json('POST', body)),
+  requestEmailLogin: (email) => request('/developers/login-link', json('POST', { email })),
+  exchangeEmailLogin: (token) => request('/developers/email-login/exchange', json('POST', { token })),
   developerRegister: (body) => request('/developers/register', json('POST', body)),
   getDeveloperProfile: () => request('/developers/profile/me'),
   updateDeveloperProfile: (body) => request('/developers/profile', json('PUT', body)),
