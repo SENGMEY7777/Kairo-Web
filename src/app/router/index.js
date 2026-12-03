@@ -29,6 +29,7 @@ const views = {
   googleOAuthCallback: () => import('@/views/auth/GoogleOAuthCallbackView.vue'),
   githubOAuthCallback: () => import('@/views/auth/GitHubOAuthCallbackView.vue'),
   emailLogin: () => import('@/views/auth/EmailLoginView.vue'),
+  emailLoginOtp: () => import('@/views/auth/EmailOtpLoginView.vue'),
   landing: () => import('@/views/landing/LandingView.vue'),
   notFound: () => import('@/views/NotFoundView.vue'),
 }
@@ -206,6 +207,12 @@ const router = createRouter({
       name: 'email-login',
       component: views.emailLogin,
       meta: { title: 'Email sign-in' },
+    },
+    {
+      path: '/email-login/verify',
+      name: 'email-login-otp',
+      component: views.emailLoginOtp,
+      meta: { title: 'Verify email sign-in' },
     },
     {
       path: '/:pathMatch(.*)*',
