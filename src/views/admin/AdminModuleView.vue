@@ -15,7 +15,9 @@
 
       <div v-if="errorMessage" class="inline-error">{{ errorMessage }}</div>
 
-      <div class="stats-grid admin-module-stats">
+      <BaseStateCard v-if="moduleKey === 'users'" :stats="userStats" />
+
+      <div v-else class="stats-grid admin-module-stats">
         <article class="soft-card stat-card">
           <div class="stat-header">
             <span class="stat-label">Module</span>
@@ -64,23 +66,23 @@
               <img
                 class="admin-profile-avatar"
                 :src="row.avatar_url || defaultAvatar"
-                :alt="`${row.full_name || 'Developer'} profile`"
+                :alt="`${row.full_name || 'User'} profile`"
                 @error="handleAvatarError"
               >
               <div class="admin-profile-copy">
-                <span class="admin-name-cell">{{ row.full_name || 'Unnamed developer' }}</span>
+                <span class="admin-name-cell">{{ row.full_name || 'Unnamed user' }}</span>
                 <span class="admin-profile-email">{{ row.email || '—' }}</span>
               </div>
             </div>
           </template>
           <template #cell-phone_number="{ value }">
-            {{ value || '—' }}
+            {{ value || 'Null' }}
           </template>
           <template #cell-gender="{ value }">
-            {{ value || '—' }}
+            {{ value || 'Null' }}
           </template>
           <template #cell-status="{ row, value }">
-            <span class="admin-status">{{ formatStatus(row, value) }}</span>
+            <span class="admin-status" :class="statusClass(value)">{{ formatStatus(row, value) }}</span>
           </template>
           <template #cell-created_at="{ value }">
             {{ formatDate(value) }}
@@ -92,6 +94,32 @@
             {{ formatDate(value) }}
           </template>
         </BaseTable>
+        <nav v-if="moduleKey === 'users' && totalPages > 1" class="admin-pagination" aria-label="Users pagination">
+          <span class="admin-pagination-info">
+            Showing {{ paginationStart }}–{{ paginationEnd }} of {{ totalRecords }} users
+          </span>
+          <div class="admin-pagination-controls">
+            <button
+              class="admin-pagination-button"
+              type="button"
+              :disabled="loading || currentPage === 1"
+              aria-label="Previous page"
+              @click="load(currentPage - 1)"
+            >
+              <IconChevronLeft :size="15" />
+            </button>
+            <span class="admin-pagination-page">Page {{ currentPage }} of {{ totalPages }}</span>
+            <button
+              class="admin-pagination-button"
+              type="button"
+              :disabled="loading || currentPage === totalPages"
+              aria-label="Next page"
+              @click="load(currentPage + 1)"
+            >
+              <IconChevronRight :size="15" />
+            </button>
+          </div>
+        </nav>
       </div>
     </section>
   </DashboardLayout>
@@ -101,9 +129,12 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import BaseTable from '@/components/common/BaseTable.vue'
+import BaseStateCard from '@/components/common/BaseStateCard.vue'
 import defaultAvatar from '@/assets/default-avatar.jpg'
 import {
   IconActivity,
+  IconChevronLeft,
+  IconChevronRight,
   IconFileText,
   IconRefresh,
   IconShieldCheck,
@@ -117,13 +148,13 @@ const props = defineProps({
 
 const MODULES = {
   users: {
-    title: 'Developers',
-    shortTitle: 'Developer management',
-    description: 'Review developer profiles, contact details, and account status from one controlled view.',
-    tableTitle: 'Developer profiles',
+    title: 'Users',
+    shortTitle: 'User management',
+    description: 'Review user profiles, roles, contact details, and account status from one controlled view.',
+    tableTitle: 'Workspace users',
     endpoint: '/admin/users',
     icon: IconUsers,
-    emptyTitle: 'No developer records available',
+    emptyTitle: 'No user records available',
     columns: [
       { key: 'profile', label: 'Profile' },
       { key: 'phone_number', label: 'Phone', aliases: ['phoneNumber'] },
@@ -185,6 +216,11 @@ const rows = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
 const endpointAvailable = ref(null)
+const currentPage = ref(1)
+const pageSize = ref(10)
+const totalRecords = ref(0)
+const totalPages = ref(1)
+const userSummary = ref({ active: 0, verified: 0, incomplete: 0 })
 
 const moduleKey = computed(() => MODULES[props.module] ? props.module : 'users')
 const currentModule = computed(() => MODULES[moduleKey.value])
@@ -208,6 +244,8 @@ const tableEmptyMessage = computed(() => {
   if (endpointAvailable.value === false) return `${currentModule.value.endpoint} is not available.`
   return `No ${currentModule.value.shortTitle.toLowerCase()} records available.`
 })
+const paginationStart = computed(() => totalRecords.value ? ((currentPage.value - 1) * pageSize.value) + 1 : 0)
+const paginationEnd = computed(() => Math.min(currentPage.value * pageSize.value, totalRecords.value))
 
 const getValue = (row, column) => {
   const keys = [column.key, ...(column.aliases || [])]
@@ -225,6 +263,53 @@ const tableRows = computed(() => rows.value.map((row) => {
   return normalizedRow
 }))
 
+const userStats = computed(() => {
+  const total = totalRecords.value
+  const active = userSummary.value.active
+  const verified = userSummary.value.verified
+  const incomplete = userSummary.value.incomplete
+  const percentage = (value) => total ? `${Math.round((value / total) * 100)}% of total` : '0% of total'
+
+  return [
+    {
+      label: 'Total users',
+      value: total.toLocaleString(),
+      change: 'Workspace accounts',
+      changeTone: 'positive',
+      subtitle: 'Returned by the Admin API',
+      icon: 'users',
+      tone: 'purple',
+    },
+    {
+      label: 'Active users',
+      value: active.toLocaleString(),
+      change: percentage(active),
+      changeTone: 'positive',
+      subtitle: 'Currently active',
+      icon: 'check',
+      tone: 'green',
+    },
+    {
+      label: 'Verified profiles',
+      value: verified.toLocaleString(),
+      change: percentage(verified),
+      changeTone: 'positive',
+      subtitle: 'Email verification complete',
+      icon: 'check',
+      tone: 'blue',
+    },
+    {
+      label: 'Incomplete profiles',
+      value: incomplete.toLocaleString(),
+      change: percentage(incomplete),
+      changeTone: 'negative',
+      subtitle: 'Phone or gender missing',
+      icon: 'alert',
+      tone: 'red',
+    },
+  ]
+})
+
 const formatDate = (value) => {
   if (!value) return '—'
   const date = new Date(value)
@@ -236,6 +321,16 @@ const formatStatus = (row, value) => {
   if (value === true || value === 1 || value === '1') return 'Active'
   if (value === false || value === 0 || value === '0') return 'Inactive'
   return String(value)
+}
+
+const statusClass = (value) => {
+  if (value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'active') {
+    return 'admin-status-active'
+  }
+  if (value === false || value === 0 || value === '0' || String(value).toLowerCase() === 'inactive') {
+    return 'admin-status-inactive'
+  }
+  return 'admin-status-default'
 }
 
 const handleAvatarError = (event) => {
@@ -251,18 +346,38 @@ const extractRows = (response) => {
   return candidates.find(Array.isArray) || []
 }
 
-const load = async () => {
+const load = async (page = 1) => {
   loading.value = true
   errorMessage.value = ''
   endpointAvailable.value = null
+  if (moduleKey.value === 'users') currentPage.value = Math.max(1, Number(page) || 1)
   try {
     const response = moduleKey.value === 'users'
-      ? await api.getAllUsers()
+      ? await api.getAllUsers(currentPage.value)
       : await api.getAdminModule(moduleKey.value)
     rows.value = extractRows(response)
+    if (moduleKey.value === 'users') {
+      const meta = response?.meta || {}
+      pageSize.value = Number(meta.limit) || 10
+      totalRecords.value = Number(meta.total) || 0
+      totalPages.value = Math.max(1, Number(meta.totalPages) || 1)
+      userSummary.value = {
+        active: Number(meta.stats?.active) || 0,
+        verified: Number(meta.stats?.verified) || 0,
+        incomplete: Number(meta.stats?.incomplete) || 0,
+      }
+    } else {
+      totalRecords.value = rows.value.length
+      totalPages.value = 1
+    }
     endpointAvailable.value = true
   } catch (error) {
     rows.value = []
+    if (moduleKey.value === 'users') {
+      totalRecords.value = 0
+      totalPages.value = 1
+      userSummary.value = { active: 0, verified: 0, incomplete: 0 }
+    }
     endpointAvailable.value = error?.status === 404 ? false : null
     if (error?.status !== 404) {
       errorMessage.value = error instanceof ApiError ? error.message : 'Unable to load Admin data.'
@@ -272,7 +387,10 @@ const load = async () => {
   }
 }
 
-watch(moduleKey, load)
+watch(moduleKey, () => {
+  currentPage.value = 1
+  load(1)
+})
 onMounted(load)
 </script>
 
@@ -295,8 +413,18 @@ onMounted(load)
 .admin-profile-copy { display: grid; gap: 2px; min-width: 0; }
 .admin-name-cell { color: #152033; font-weight: 650; }
 .admin-profile-email { color: #7f899c; font-size: 12px; }
-.admin-status { color: #4f46e5; font-weight: 650; }
+.admin-status { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.admin-status-active { color: #15803d; background: #dcfce7; }
+.admin-status-inactive { color: #b91c1c; background: #fee2e2; }
+.admin-status-default { color: #4f46e5; background: #eef2ff; }
+.admin-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-top: 1px solid #eef0f3; }
+.admin-pagination-info, .admin-pagination-page { color: #7f899c; font-size: 12px; }
+.admin-pagination-controls { display: flex; align-items: center; gap: 10px; }
+.admin-pagination-button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid #dfe3ea; border-radius: 8px; color: #4f46e5; background: #fff; cursor: pointer; }
+.admin-pagination-button:hover:not(:disabled) { border-color: #a5b4fc; background: #eef2ff; }
+.admin-pagination-button:disabled { color: #b5bcc8; background: #f8f9fb; cursor: not-allowed; }
 @media (max-width: 720px) {
   .admin-module-subhead { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .admin-pagination { align-items: flex-start; flex-direction: column; }
 }
 </style>
