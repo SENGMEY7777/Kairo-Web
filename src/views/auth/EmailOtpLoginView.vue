@@ -24,8 +24,9 @@
         </div>
 
         <fieldset class="otp-fieldset">
-          <div class="otp-label-row">
-            <legend class="otp-legend">Verification code</legend>
+          <legend class="visually-hidden">Verification code</legend>
+          <div class="otp-label-row" aria-hidden="true">
+            <span class="otp-label-text">Verification code</span>
             <span class="otp-format-hint">6 characters</span>
           </div>
 
@@ -343,29 +344,34 @@ const resendLink = async () => {
 
 .otp-label-row {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   margin-bottom: 8px;
 }
 
-.otp-legend {
-  padding: 0;
+.otp-label-text {
   color: #111827;
   font-size: 13px;
   font-weight: 550;
+  white-space: nowrap;
 }
 
 .otp-format-hint {
   color: #94a3b8;
   font-size: 11.5px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .otp-cells {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
+  width: 100%;
 }
 
 .otp-cell {
