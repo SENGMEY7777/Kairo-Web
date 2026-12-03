@@ -161,11 +161,11 @@
           <span>or continue with</span>
         </div>
         <a v-if="!isPasswordRecovery && !registered" class="oauth-button" :href="`${apiBaseUrl}/developer/auth/google`">
-          <span class="google-mark" aria-hidden="true">G</span>
+          <OAuthProviderIcon provider="google" :size="18" />
           Continue with Google
         </a>
         <a v-if="!isPasswordRecovery && !registered" class="oauth-button" :href="`${apiBaseUrl}/developer/auth/github`">
-          <span class="github-mark" aria-hidden="true">GH</span>
+          <OAuthProviderIcon provider="github" :size="18" />
           Continue with GitHub
         </a>
 
@@ -185,6 +185,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { IconClock } from '@tabler/icons-vue'
 import BrandMark from '@/components/branding/BrandMark.vue'
+import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
 import { isInternalRedirect } from '@/app/router'
 import { api, apiBaseUrl, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -552,33 +553,6 @@ const resend = async () => {
   border-color: #a5b4fc;
   box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
   transform: translateY(-1px);
-}
-
-.google-mark {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid #d1d5db;
-  border-radius: 50%;
-  color: #4285f4;
-  font-family: Arial, sans-serif;
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.github-mark {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  background: #111827;
-  font-family: Arial, sans-serif;
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: -0.4px;
 }
 
 .otp-email-note {
