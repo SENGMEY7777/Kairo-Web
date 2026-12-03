@@ -3143,52 +3143,53 @@ onUnmounted(() => {
 .guest-chat-prompt {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   flex: 0 0 auto;
-  min-height: 250px;
-  padding: 28px 20px 30px;
+  padding: 16px;
   border-top: 1px solid #e5e7eb;
+  background: #ffffff;
   box-sizing: border-box;
 }
 
 .guest-chat-copy {
   width: 100%;
-  max-width: 240px;
 }
 
 .guest-chat-copy h1 {
   margin: 0;
-  color: #111111;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.04em;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
 }
 
 .guest-chat-copy p {
-  margin: 18px 0 22px;
-  color: #111111;
-  font-size: 16px;
-  line-height: 1.45;
-  letter-spacing: -0.02em;
+  margin: 6px 0 14px;
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .guest-chat-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 52px;
-  border: 0;
+  height: 38px;
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
-  color: #111111;
-  background: #f3f3f3;
+  color: #0f172a;
+  background: #f8fafc;
   font: inherit;
-  font-size: 18px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .guest-chat-login:hover {
-  background: #e9e9e9;
+  border-color: #cbd5e1;
+  background: #f1f5f9;
 }
 
 .guest-chat-login:active {
@@ -3404,16 +3405,6 @@ onUnmounted(() => {
 
   .guest-hero {
     padding: 24px 16px 180px;
-  }
-
-  .guest-chat-prompt {
-    min-height: 250px;
-    padding: 28px 20px 30px;
-  }
-
-  .guest-chat-login {
-    min-height: 52px;
-    font-size: 18px;
   }
 
   .guest-login-modal {
