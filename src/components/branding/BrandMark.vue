@@ -17,8 +17,8 @@ import logoUrl from '@/assets/logo-kairo.png'
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 35px;
+  height: 35px;
   border-radius: 8px;
   overflow: hidden;
   background: #09090b;
