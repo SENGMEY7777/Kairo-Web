@@ -53,7 +53,121 @@
       </section>
     </aside>
 
-    <section class="guest-chat-main" aria-hidden="true"></section>
+    <section class="guest-chat-main" aria-label="KAIRO Chatbot workspace">
+      <header class="guest-main-header">
+        <div class="guest-main-header-left">
+          <div class="guest-mobile-brand">
+            <BrandMark />
+            <span>KAIRO</span>
+          </div>
+          <span class="guest-main-badge">KAIRO Chatbot</span>
+        </div>
+
+        <div class="guest-main-actions">
+          <RouterLink class="guest-header-signup" to="/register">Sign up</RouterLink>
+          <button type="button" class="guest-header-login" @click="openLoginModal">Log in</button>
+        </div>
+      </header>
+
+      <div class="dashboard-page guest-dashboard-page">
+        <div class="hero guest-hero">
+          <div class="kairo-hero-logo" aria-hidden="true">
+            <img :src="logoKairoUrl" alt="KAIRO Logo" class="kairo-hero-logo-img" />
+          </div>
+          <h1>{{ timeGreeting }}, <strong>there</strong><br />How Can I <span>Assist You Today?</span></h1>
+          <p class="hero-subtitle">Ask anything, upload an image or code file, plan a workflow, or let KAIRO help you move faster.</p>
+
+          <div class="guest-capabilities" aria-label="Chatbot capabilities">
+            <button
+              v-for="capability in guestCapabilities"
+              :key="capability.title"
+              type="button"
+              class="guest-capability-card"
+              @click="startGuestPrompt(capability.prompt)"
+            >
+              <span class="guest-capability-icon" aria-hidden="true">
+                <component :is="capability.icon" :size="18" stroke-width="1.8" />
+              </span>
+              <span class="guest-capability-body">
+                <strong>{{ capability.title }}</strong>
+                <span>{{ capability.description }}</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="prompt-suggestions">
+            <button
+              v-for="suggestion in chatPromptSuggestions"
+              :key="suggestion.label"
+              type="button"
+              @click="startGuestPrompt(suggestion.prompt)"
+            >
+              {{ suggestion.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="composer-container guest-composer-container">
+          <div class="composer" :class="{ 'workflow-composer': guestActiveMode === 'workflow' }">
+            <div class="composer-input-wrapper">
+              <textarea
+                ref="guestTextareaRef"
+                v-model="guestChatInput"
+                class="composer-input"
+                :class="{ 'workflow-goal-input': guestActiveMode === 'workflow' }"
+                :aria-label="guestActiveMode === 'workflow' ? 'Workflow goal' : 'Message KAIRO Chatbot'"
+                :maxlength="100000"
+                :placeholder="guestActiveMode === 'workflow' ? 'Describe the workflow you want KAIRO to run...' : 'Ask KAIRO anything, or try a prompt above...'"
+                rows="1"
+                @keydown.enter.exact.prevent="submitGuestChat"
+              ></textarea>
+            </div>
+
+            <div class="composer-actions-bar">
+              <div class="composer-actions-left">
+                <button
+                  class="tool-circle-btn"
+                  type="button"
+                  title="Log in to attach files or images"
+                  aria-label="Log in to attach files or images"
+                  @click="openLoginModal"
+                >
+                  <IconPlus :size="18" stroke-width="2.2" />
+                </button>
+              </div>
+
+              <div class="composer-actions-right">
+                <button
+                  class="tool-btn-pill"
+                  type="button"
+                  :class="{ active: guestActiveMode === 'workflow' }"
+                  :aria-pressed="guestActiveMode === 'workflow'"
+                  @click="guestActiveMode = guestActiveMode === 'workflow' ? 'chat' : 'workflow'"
+                >
+                  <IconBulb :size="13" />
+                  <span>Workflow</span>
+                </button>
+                <button
+                  class="send-button"
+                  type="button"
+                  :disabled="!guestChatInput.trim()"
+                  title="Log in to send message"
+                  aria-label="Send message"
+                  @click="submitGuestChat"
+                >
+                  <IconArrowUp :size="16" stroke-width="2.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="guest-composer-note">
+            <button type="button" class="guest-note-login-link" @click="openLoginModal">Log in</button>
+            to send messages, upload files, and save your chat history.
+          </p>
+        </div>
+      </div>
+    </section>
 
     <dialog
       ref="loginDialogRef"
@@ -129,11 +243,13 @@
         <h1>{{ timeGreeting }}, <strong>{{ auth.displayName }}</strong><br />How Can I <span>Assist You Today?</span></h1>
         <p class="hero-subtitle">Ask anything, upload an image or code file, plan a workflow, or let KAIRO help you move faster.</p>
         <div class="prompt-suggestions">
-          <button type="button" @click="startPrompt('Help me understand this project and suggest the next best step.')">
-            Understand my project
-          </button>
-          <button type="button" @click="startPrompt('Create a safe workflow to inspect my workspace.')">
-            Inspect my workspace
+          <button
+            v-for="suggestion in chatPromptSuggestions"
+            :key="suggestion.label"
+            type="button"
+            @click="startPrompt(suggestion.prompt)"
+          >
+            {{ suggestion.label }}
           </button>
         </div>
       </div>
@@ -543,7 +659,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import logoKairoUrl from '@/assets/logo-kairo.png'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import WorkflowStream from '@/components/workflow/WorkflowStream.vue'
@@ -598,8 +714,45 @@ const chatStore = useChatStore()
 const projectsStore = useProjectsStore()
 const loginDialogRef = ref(null)
 const guestSearchInputRef = ref(null)
+const guestTextareaRef = ref(null)
 const guestSearchQuery = ref('')
+const guestChatInput = ref('')
+const guestActiveMode = ref('chat')
 const emailLoginValue = ref('')
+
+const PENDING_GUEST_PROMPT_KEY = 'kairo_pending_guest_prompt'
+
+const chatPromptSuggestions = [
+  {
+    label: 'Understand my project',
+    prompt: 'Help me understand this project and suggest the next best step.',
+  },
+  {
+    label: 'Inspect my workspace',
+    prompt: 'Create a safe workflow to inspect my workspace.',
+  },
+]
+
+const guestCapabilities = [
+  {
+    title: 'AI Chat & Code Help',
+    description: 'Get instant answers, debug issues, and review architecture cleanly.',
+    prompt: 'Explain how to structure a clean backend service and highlight common bugs.',
+    icon: IconMessageCircle2,
+  },
+  {
+    title: 'Files & Image Analysis',
+    description: 'Upload documents, source files, or screenshots for context-aware replies.',
+    prompt: 'Review my uploaded files and highlight improvements or edge cases.',
+    icon: IconFile,
+  },
+  {
+    title: 'Autonomous Workflows',
+    description: 'Plan multi-step DAG tasks with built-in security approval checkpoints.',
+    prompt: 'Create a safe workflow to inspect my workspace.',
+    icon: IconGitFork,
+  },
+]
 
 const guestMenuItems = [
   { label: 'Dashboard', icon: IconHome },
@@ -1122,13 +1275,60 @@ const formatFileSize = (bytes) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-const autoResizeTextarea = () => {
+const resizeElementHeight = (el) => {
   nextTick(() => {
-    if (!textareaRef.value) return
-    textareaRef.value.style.height = 'auto'
-    const newHeight = Math.min(textareaRef.value.scrollHeight, 380)
-    textareaRef.value.style.height = `${newHeight}px`
+    if (!el) return
+    el.style.height = 'auto'
+    const newHeight = Math.min(el.scrollHeight, 380)
+    el.style.height = `${newHeight}px`
   })
+}
+
+const autoResizeTextarea = () => {
+  resizeElementHeight(textareaRef.value)
+}
+
+watch(guestChatInput, () => {
+  resizeElementHeight(guestTextareaRef.value)
+  if (guestChatInput.value.trim()) {
+    guestActiveMode.value = detectRequestMode(guestChatInput.value)
+  }
+})
+
+const startGuestPrompt = (prompt) => {
+  guestChatInput.value = prompt
+  guestActiveMode.value = detectRequestMode(prompt)
+  resizeElementHeight(guestTextareaRef.value)
+  nextTick(() => {
+    guestTextareaRef.value?.focus()
+  })
+}
+
+const submitGuestChat = () => {
+  const prompt = guestChatInput.value.trim()
+  if (!prompt) return
+  try {
+    sessionStorage.setItem(
+      PENDING_GUEST_PROMPT_KEY,
+      JSON.stringify({ prompt, mode: guestActiveMode.value }),
+    )
+  } catch {}
+  openLoginModal()
+}
+
+const restorePendingGuestPrompt = () => {
+  if (!auth.isAuthenticated) return
+  try {
+    const raw = sessionStorage.getItem(PENDING_GUEST_PROMPT_KEY)
+    if (!raw) return
+    sessionStorage.removeItem(PENDING_GUEST_PROMPT_KEY)
+    const parsed = JSON.parse(raw)
+    if (typeof parsed?.prompt === 'string' && parsed.prompt.trim()) {
+      input.value = parsed.prompt
+      activeMode.value = parsed.mode === 'workflow' ? 'workflow' : 'chat'
+      autoResizeTextarea()
+    }
+  } catch {}
 }
 
 watch(input, () => {
@@ -2559,8 +2759,16 @@ const onWorkflowRunsUpdated = (event) => {
   }
 }
 
+watch(() => auth.isAuthenticated, (isAuthed) => {
+  if (isAuthed) {
+    loadRuns()
+    restorePendingGuestPrompt()
+  }
+})
+
 onMounted(() => {
   loadRuns()
+  restorePendingGuestPrompt()
   window.addEventListener('workflow-runs-updated', onWorkflowRunsUpdated)
   window.addEventListener('keydown', handleGuestSearchShortcut)
   currentTime.value = new Date()
@@ -2762,9 +2970,190 @@ onUnmounted(() => {
 }
 
 .guest-chat-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
+  height: 100%;
+  overflow: hidden;
   background: #ffffff;
+}
+
+.guest-main-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+.guest-main-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.guest-mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.guest-main-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  color: #4b5563;
+  background: #f9fafb;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.guest-main-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guest-header-signup,
+.guest-header-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.guest-header-signup {
+  border: 1px solid #e5e7eb;
+  color: #111827;
+  background: #ffffff;
+}
+
+.guest-header-signup:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.guest-header-login {
+  border: 1px solid #111827;
+  color: #ffffff;
+  background: #111827;
+}
+
+.guest-header-login:hover {
+  background: #27272a;
+}
+
+.guest-dashboard-page {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.guest-hero {
+  justify-content: safe center;
+  padding: 32px 24px 190px;
+}
+
+.guest-capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(768px, 100%);
+  margin-top: 26px;
+}
+
+.guest-capability-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 15px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  color: #111827;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.guest-capability-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.08);
+  transform: translateY(-1px);
+}
+
+.guest-capability-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #4f46e5;
+  background: #eef2ff;
+  flex-shrink: 0;
+}
+
+.guest-capability-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.guest-capability-body strong {
+  color: #111827;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.guest-capability-body span {
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.guest-composer-note {
+  margin: 8px 0 0;
+  color: #71717a;
+  font-size: 12px;
+  text-align: center;
+}
+
+.guest-note-login-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #111827;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.guest-note-login-link:hover {
+  color: #4f46e5;
 }
 
 .guest-chat-prompt {
@@ -2995,15 +3384,42 @@ onUnmounted(() => {
   background: #27272a;
 }
 
+@media (max-width: 960px) {
+  .guest-capabilities {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 700px) {
   .guest-chat-page {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 100vh;
+    min-height: 100dvh;
     height: auto;
   }
 
-  .guest-chat-main {
+  .guest-chat-sidebar {
     display: none;
+  }
+
+  .guest-chat-main {
+    display: flex;
+    min-height: 100dvh;
+  }
+
+  .guest-main-header {
+    padding: 0 16px;
+  }
+
+  .guest-mobile-brand {
+    display: inline-flex;
+  }
+
+  .guest-main-badge {
+    display: none;
+  }
+
+  .guest-hero {
+    padding: 24px 16px 180px;
   }
 
   .guest-chat-prompt {
