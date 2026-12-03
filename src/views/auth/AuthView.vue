@@ -109,11 +109,6 @@
             <small v-if="emailError" id="email-error" class="field-error">{{ emailError }}</small>
           </div>
 
-          <div v-if="emailLinkSent && !isPasswordRecovery" class="email-link-sent" role="status" aria-live="polite">
-            <strong>Check your email</strong>
-            <span>We sent a secure KAIRO sign-in link to <b>{{ email }}</b>.</span>
-          </div>
-
           <div v-if="isOtpStep" class="otp-email-note">
             Code sent to <strong>{{ email }}</strong>
           </div>
@@ -184,7 +179,7 @@
           </div>
 
           <button class="auth-submit" type="submit" :disabled="auth.loading || isSubmitting || countdownSeconds > 0">
-            {{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : emailLinkSent ? 'Send link again' : 'Continue')) }}
+            {{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : 'Continue')) }}
           </button>
         </template>
 
@@ -204,11 +199,12 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { IconClock, IconMessageCircle2, IconGitFork } from '@tabler/icons-vue'
 import logoKairoUrl from '@/assets/logo-kairo.png'
 import BrandMark from '@/components/branding/BrandMark.vue'
 import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
+import { isInternalRedirect } from '@/app/router'
 import { api, apiBaseUrl, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 
@@ -217,6 +213,7 @@ const props = defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 
 const email = ref(String(route.query.email || ''))
@@ -234,7 +231,6 @@ const otpResetToken = ref('')
 const recoveryStep = ref('email')
 const isSubmitting = ref(false)
 const passwordResetCompleted = ref(false)
-const emailLinkSent = ref(false)
 
 const countdownSeconds = ref(0)
 let countdownTimer = null
@@ -443,8 +439,10 @@ const submit = async () => {
   isSubmitting.value = true
   try {
     await api.requestEmailLogin(email.value)
-    emailLinkSent.value = true
-    verificationMessage.value = 'If an account exists for this email, a secure sign-in link will be sent shortly.'
+    const redirect = String(route.query.redirect || '')
+    const query = { email: email.value }
+    if (isInternalRedirect(redirect)) query.redirect = redirect
+    router.replace({ name: 'email-login-otp', query })
   } catch (error) {
     if (error?.status === 429 || error?.retryAfter) {
       startCountdown(error.retryAfter || parseSecondsFromText(error.message) || 900)
