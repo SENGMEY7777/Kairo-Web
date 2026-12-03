@@ -186,6 +186,10 @@
           <span class="google-mark" aria-hidden="true">G</span>
           Continue with Google
         </a>
+        <a v-if="!isPasswordRecovery && !registered" class="oauth-button" :href="`${apiBaseUrl}/developer/auth/github`">
+          <span class="github-mark" aria-hidden="true">GH</span>
+          Continue with GitHub
+        </a>
 
         <p class="auth-switch">
           {{ isRegister || isPasswordRecovery ? 'Already have an account?' : 'New to KAIRO?' }}
@@ -588,6 +592,20 @@ const resend = async () => {
   font-family: Arial, sans-serif;
   font-size: 15px;
   font-weight: 800;
+}
+
+.github-mark {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #111827;
+  font-family: Arial, sans-serif;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
 }
 
 .otp-email-note {
