@@ -318,6 +318,7 @@ export const api = {
 
   adminLogin: (body) => request('/admin/auth/login', json('POST', body)),
   exchangeGoogleCode: (body) => request('/auth/google/exchange', json('POST', body)),
+  exchangeGithubCode: (body) => request('/auth/github/exchange', json('POST', body)),
   adminLogout: () => request('/admin/auth/logout', { method: 'DELETE' }),
   createAdminApiKey: () => request('/admin/auth/api-keys', json('POST', {})),
   getAllUsers: (page = 1) => request(`/admin/users?page=${encodeURIComponent(page)}`),
