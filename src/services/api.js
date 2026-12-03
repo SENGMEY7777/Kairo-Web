@@ -313,7 +313,7 @@ export const api = {
   adminLogin: (body) => request('/admin/auth/login', json('POST', body)),
   adminLogout: () => request('/admin/auth/logout', { method: 'DELETE' }),
   createAdminApiKey: () => request('/admin/auth/api-keys', json('POST', {})),
-  getAllUsers: () => request('/admin/users'),
+  getAllUsers: (page = 1) => request(`/admin/users?page=${encodeURIComponent(page)}`),
   getAdminModule: (module) => request(`/admin/${encodeURIComponent(module)}`),
 
   chat: (message, history = [], options = {}) => {
