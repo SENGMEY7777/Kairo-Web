@@ -73,6 +73,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const updateUser = (updates = {}) => {
+    user.value = { ...(user.value || {}), ...updates }
+    localStorage.setItem(USER_KEY, JSON.stringify(user.value))
+  }
+
   const setSession = (payload, selectedRole) => {
     const session = payload?.data || payload || {}
     token.value = session.token || ''
@@ -186,6 +191,7 @@ export const useAuthStore = defineStore('auth', () => {
     hasCustomAvatar,
     defaultAvatar: DEFAULT_AVATAR_URL,
     setAvatar,
+    updateUser,
     login,
     register,
     logout,
