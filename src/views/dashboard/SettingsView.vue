@@ -68,10 +68,34 @@
                 @change="handleFileUpload"
               />
             </div>
+
           </div>
+
+          <form v-if="!auth.isPrivileged" class="profile-form" @submit.prevent="saveProfile">
+            <div class="profile-form-grid">
+              <label class="profile-field">
+                <span>Phone number</span>
+                <input v-model="phoneNumber" type="tel" autocomplete="tel" placeholder="+85512345678" />
+              </label>
+              <label class="profile-field">
+                <span>Gender</span>
+                <select v-model="gender" autocomplete="sex">
+                  <option value="">Prefer not to say</option>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </label>
+            </div>
+            <button class="secondary-btn profile-save-button" type="submit" :disabled="profileLoading">
+              {{ profileLoading ? 'Saving…' : 'Save profile' }}
+            </button>
+          </form>
 
           <div v-if="avatarSuccess" class="success-text">{{ avatarSuccess }}</div>
           <div v-if="avatarErrorMsg" class="inline-error">{{ avatarErrorMsg }}</div>
+          <div v-if="profileMessage" class="success-text">{{ profileMessage }}</div>
+          <div v-if="profileError" class="inline-error">{{ profileError }}</div>
 
           <div class="setting-line">
             <span>API base URL</span>
@@ -108,7 +132,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import { IconShieldCheck, IconLogout, IconCamera, IconUpload, IconTrash } from '@tabler/icons-vue'
@@ -128,12 +152,37 @@ const avatarError = ref(false)
 const avatarSuccess = ref('')
 const avatarErrorMsg = ref('')
 const avatarSrc = ref(auth.avatar || auth.defaultAvatar)
+const phoneNumber = ref(auth.user?.phone_number || '')
+const gender = ref(auth.user?.gender || '')
+const profileLoading = ref(false)
+const profileMessage = ref('')
+const profileError = ref('')
 
 watch(
   () => auth.avatar,
   (val) => {
     avatarSrc.value = val || auth.defaultAvatar
     avatarError.value = false
+  },
+  { immediate: true },
+)
+
+onMounted(async () => {
+  if (auth.isPrivileged) return
+
+  try {
+    const response = await api.getDeveloperProfile()
+    if (response?.data) auth.updateUser(response.data)
+  } catch {
+    // Keep the locally cached profile when the refresh endpoint is unavailable.
+  }
+})
+
+watch(
+  () => [auth.user?.phone_number, auth.user?.gender],
+  ([phone, selectedGender]) => {
+    phoneNumber.value = phone || ''
+    gender.value = selectedGender || ''
   },
   { immediate: true },
 )
@@ -195,6 +244,27 @@ const removeAvatar = () => {
   setTimeout(() => {
     avatarSuccess.value = ''
   }, 4000)
+}
+
+const saveProfile = async () => {
+  profileLoading.value = true
+  profileMessage.value = ''
+  profileError.value = ''
+  try {
+    const response = await api.updateDeveloperProfile({
+      phone_number: phoneNumber.value.trim() || null,
+      gender: gender.value || null,
+    })
+    const updatedProfile = response?.data || {}
+    auth.updateUser(updatedProfile)
+    phoneNumber.value = updatedProfile.phone_number || ''
+    gender.value = updatedProfile.gender || ''
+    profileMessage.value = 'Profile updated successfully.'
+  } catch (error) {
+    profileError.value = error instanceof ApiError ? error.message : 'Unable to update profile.'
+  } finally {
+    profileLoading.value = false
+  }
 }
 
 const createKey = async () => {
@@ -295,6 +365,43 @@ const logout = async () => {
   margin: 0 0 10px;
   color: #9ba0aa;
   font-size: 12px;
+}
+
+.profile-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #eef0f3;
+}
+
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-field {
+  display: grid;
+  gap: 6px;
+  color: #6f7786;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.profile-field input,
+.profile-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #e3e5e9;
+  border-radius: 8px;
+  color: #152033;
+  background: #fbfcfd;
+  font: inherit;
+  font-weight: 400;
+}
+
+.profile-save-button {
+  margin-top: 12px;
 }
 
 .avatar-buttons {
