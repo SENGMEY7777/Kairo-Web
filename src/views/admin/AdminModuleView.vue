@@ -50,34 +50,48 @@
         <code class="admin-endpoint">{{ currentModule.endpoint }}</code>
       </div>
 
-      <div v-if="loading" class="empty-state">Loading {{ currentModule.shortTitle.toLowerCase() }}…</div>
-      <div v-else-if="rows.length" class="soft-card admin-table-card">
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th v-for="column in currentModule.columns" :key="column.key">{{ column.label }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(row, index) in rows" :key="row.id || row.uuid || index">
-                <td v-for="column in currentModule.columns" :key="column.key">
-                  <span :class="{ 'admin-status': column.key === 'status' }">
-                    {{ formatCell(row, column) }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div v-else class="soft-card admin-empty-state">
-        <component :is="currentModule.icon" :size="22" />
-        <h2>{{ currentModule.emptyTitle }}</h2>
-        <p>{{ emptyMessage }}</p>
-        <button class="secondary-btn" type="button" @click="load">
-          <IconRefresh :size="14" /> Try again
-        </button>
+      <div class="soft-card admin-table-card">
+        <BaseTable
+          :caption="currentModule.tableTitle"
+          :columns="currentModule.columns"
+          :rows="tableRows"
+          :loading="loading"
+          :empty-message="tableEmptyMessage"
+          row-key="id"
+        >
+          <template #cell-profile="{ row }">
+            <div class="admin-profile-cell">
+              <img
+                class="admin-profile-avatar"
+                :src="row.avatar_url || defaultAvatar"
+                :alt="`${row.full_name || 'Developer'} profile`"
+                @error="handleAvatarError"
+              >
+              <div class="admin-profile-copy">
+                <span class="admin-name-cell">{{ row.full_name || 'Unnamed developer' }}</span>
+                <span class="admin-profile-email">{{ row.email || '—' }}</span>
+              </div>
+            </div>
+          </template>
+          <template #cell-phone_number="{ value }">
+            {{ value || '—' }}
+          </template>
+          <template #cell-gender="{ value }">
+            {{ value || '—' }}
+          </template>
+          <template #cell-status="{ row, value }">
+            <span class="admin-status">{{ formatStatus(row, value) }}</span>
+          </template>
+          <template #cell-created_at="{ value }">
+            {{ formatDate(value) }}
+          </template>
+          <template #cell-checked_at="{ value }">
+            {{ formatDate(value) }}
+          </template>
+          <template #cell-timestamp="{ value }">
+            {{ formatDate(value) }}
+          </template>
+        </BaseTable>
       </div>
     </section>
   </DashboardLayout>
@@ -86,6 +100,8 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
+import BaseTable from '@/components/common/BaseTable.vue'
+import defaultAvatar from '@/assets/default-avatar.jpg'
 import {
   IconActivity,
   IconFileText,
@@ -101,18 +117,19 @@ const props = defineProps({
 
 const MODULES = {
   users: {
-    title: 'Users',
-    shortTitle: 'User management',
-    description: 'Review workspace accounts, roles, and account status from one controlled view.',
-    tableTitle: 'Workspace users',
+    title: 'Developers',
+    shortTitle: 'Developer management',
+    description: 'Review developer profiles, contact details, and account status from one controlled view.',
+    tableTitle: 'Developer profiles',
     endpoint: '/admin/users',
     icon: IconUsers,
-    emptyTitle: 'No user records available',
+    emptyTitle: 'No developer records available',
     columns: [
-      { key: 'name', label: 'Name', aliases: ['full_name', 'fullName', 'display_name'] },
-      { key: 'email', label: 'Email' },
+      { key: 'profile', label: 'Profile' },
+      { key: 'phone_number', label: 'Phone', aliases: ['phoneNumber'] },
+      { key: 'gender', label: 'Gender' },
       { key: 'role', label: 'Role' },
-      { key: 'status', label: 'Status' },
+      { key: 'status', label: 'Status', aliases: ['is_active', 'account_status'] },
       { key: 'created_at', label: 'Created' },
     ],
   },
@@ -187,21 +204,42 @@ const emptyMessage = computed(() => {
   }
   return 'The Admin API returned no records for this section.'
 })
+const tableEmptyMessage = computed(() => {
+  if (endpointAvailable.value === false) return `${currentModule.value.endpoint} is not available.`
+  return `No ${currentModule.value.shortTitle.toLowerCase()} records available.`
+})
 
 const getValue = (row, column) => {
   const keys = [column.key, ...(column.aliases || [])]
   return keys.map((key) => row?.[key]).find((value) => value !== undefined && value !== null && value !== '')
 }
 
-const formatCell = (row, column) => {
-  const value = getValue(row, column)
-  if (value === undefined) return '—'
-  if (column.key.includes('at') || column.key === 'timestamp' || column.key === 'checked_at') {
-    const date = new Date(value)
-    if (!Number.isNaN(date.getTime())) return date.toLocaleString()
-  }
-  if (typeof value === 'object') return JSON.stringify(value)
+const tableRows = computed(() => rows.value.map((row) => {
+  const normalizedRow = { ...row }
+  currentModule.value.columns.forEach((column) => {
+    if (normalizedRow[column.key] === undefined || normalizedRow[column.key] === null || normalizedRow[column.key] === '') {
+      const value = getValue(row, column)
+      if (value !== undefined) normalizedRow[column.key] = value
+    }
+  })
+  return normalizedRow
+}))
+
+const formatDate = (value) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString()
+}
+
+const formatStatus = (row, value) => {
+  if (value === undefined || value === null || value === '') return '—'
+  if (value === true || value === 1 || value === '1') return 'Active'
+  if (value === false || value === 0 || value === '0') return 'Inactive'
   return String(value)
+}
+
+const handleAvatarError = (event) => {
+  if (event.target.src !== defaultAvatar) event.target.src = defaultAvatar
 }
 
 const extractRows = (response) => {
@@ -218,7 +256,9 @@ const load = async () => {
   errorMessage.value = ''
   endpointAvailable.value = null
   try {
-    const response = await api.getAdminModule(moduleKey.value)
+    const response = moduleKey.value === 'users'
+      ? await api.getAllUsers()
+      : await api.getAdminModule(moduleKey.value)
     rows.value = extractRows(response)
     endpointAvailable.value = true
   } catch (error) {
@@ -249,18 +289,13 @@ onMounted(load)
   background: #f8f9fb;
   font-size: 11px;
 }
-.admin-table-card { overflow: hidden; margin-top: 14px; padding: 0; }
-.admin-table-wrap { overflow-x: auto; }
-.admin-table { width: 100%; min-width: 680px; border-collapse: collapse; }
-.admin-table th,
-.admin-table td { padding: 13px 16px; border-bottom: 1px solid #eef0f3; text-align: left; white-space: nowrap; }
-.admin-table th { color: #777d8c; background: #fafbfc; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
-.admin-table td { color: #2d3340; font-size: 13px; }
-.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table-card { margin-top: 14px; padding: 0; }
+.admin-profile-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.admin-profile-avatar { width: 34px; height: 34px; border: 1px solid #e3e5e9; border-radius: 50%; object-fit: cover; }
+.admin-profile-copy { display: grid; gap: 2px; min-width: 0; }
+.admin-name-cell { color: #152033; font-weight: 650; }
+.admin-profile-email { color: #7f899c; font-size: 12px; }
 .admin-status { color: #4f46e5; font-weight: 650; }
-.admin-empty-state { display: grid; justify-items: center; gap: 10px; margin-top: 14px; padding: 48px 24px; color: #8b91a0; text-align: center; }
-.admin-empty-state h2 { margin: 0; color: #252b38; font-size: 17px; }
-.admin-empty-state p { max-width: 520px; margin: 0 0 6px; color: #8b91a0; font-size: 13px; line-height: 1.6; }
 @media (max-width: 720px) {
   .admin-module-subhead { align-items: flex-start; flex-direction: column; gap: 10px; }
 }
