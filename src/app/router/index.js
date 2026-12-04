@@ -165,6 +165,17 @@ const router = createRouter({
       meta: { ...dashboardMeta, title: 'System Health', roles: PRIVILEGED_ROLES },
     },
     {
+      path: '/admin',
+      redirect: { name: 'admin-users' },
+    },
+    {
+      path: '/admin/login',
+      name: 'admin-login',
+      component: views.auth,
+      props: { mode: 'admin' },
+      meta: { guestOnly: true, title: 'Admin sign in' },
+    },
+    {
       path: '/login',
       name: 'login',
       component: views.auth,
@@ -240,14 +251,15 @@ router.beforeEach((to) => {
   const isPublicDemo = to.meta.allowDemo && String(to.params.runId).toLowerCase() === 'demo'
 
   if (to.meta.requiresAuth && !auth.isAuthenticated && !isPublicDemo) {
+    const requiresPrivilegedRole = Array.isArray(to.meta.roles) && to.meta.roles.length > 0
     return {
-      name: 'login',
+      name: requiresPrivilegedRole ? 'admin-login' : 'login',
       query: { redirect: to.fullPath },
     }
   }
 
   if (to.meta.guestOnly && auth.isAuthenticated) {
-    return { name: 'chat' }
+    return auth.isPrivileged ? { name: 'overview' } : { name: 'chat' }
   }
 
   if (to.meta.requiresAuth && !hasRequiredRole(to, auth)) {
