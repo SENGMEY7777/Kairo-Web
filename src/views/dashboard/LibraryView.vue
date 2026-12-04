@@ -37,8 +37,9 @@
         </div>
         <div class="form-actions">
           <button class="secondary-btn" type="button" @click="showCreate = false">Cancel</button>
-          <button class="primary-btn" type="submit" :disabled="loading">
-            {{ loading ? 'Saving…' : 'Save workflow' }}
+          <button class="primary-btn" type="submit" :disabled="loading" :aria-busy="saving ? 'true' : undefined">
+            <span v-if="saving" class="btn-loading-spinner" aria-hidden="true"></span>
+            <span>{{ saving ? 'Saving…' : 'Save workflow' }}</span>
           </button>
         </div>
       </form>
@@ -77,8 +78,10 @@
         </div>
         <div class="form-actions">
           <button class="secondary-btn" type="button" @click="runTarget = null">Cancel</button>
-          <button class="primary-btn" type="button" :disabled="loading || !runGoal.trim()" @click="runWorkflow">
-            <IconPlayerPlay :size="14" /> {{ loading ? 'Starting…' : 'Start run' }}
+          <button class="primary-btn" type="button" :disabled="loading || !runGoal.trim()" :aria-busy="startingRun ? 'true' : undefined" @click="runWorkflow">
+            <span v-if="startingRun" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconPlayerPlay v-else :size="14" />
+            <span>{{ startingRun ? 'Starting…' : 'Start run' }}</span>
           </button>
         </div>
       </div>
@@ -87,7 +90,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import { IconPlus, IconX, IconPlayerPlay } from '@tabler/icons-vue'
@@ -100,7 +103,9 @@ const router = useRouter()
 const chatStore = useChatStore()
 const workflows = ref([])
 const showCreate = ref(false)
-const loading = ref(false)
+const saving = ref(false)
+const startingRun = ref(false)
+const loading = computed(() => saving.value || startingRun.value)
 const errorMessage = ref('')
 const form = ref({ title: '', description: '', systemPrompt: '' })
 const runTarget = ref(null)
@@ -117,7 +122,7 @@ const load = async () => {
 
 const createWorkflow = async () => {
   errorMessage.value = ''
-  loading.value = true
+  saving.value = true
   try {
     await api.createWorkflow({ ...form.value, isPublic: false })
     form.value = { title: '', description: '', systemPrompt: '' }
@@ -126,14 +131,14 @@ const createWorkflow = async () => {
   } catch (error) {
     errorMessage.value = error instanceof ApiError ? error.message : 'Unable to create workflow.'
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
 
 const runWorkflow = async () => {
   if (!runGoal.value.trim() || !runTarget.value) return
   errorMessage.value = ''
-  loading.value = true
+  startingRun.value = true
   try {
     const goal = runGoal.value.trim()
     const response = await api.runWorkflow({
@@ -184,7 +189,7 @@ const runWorkflow = async () => {
   } catch (error) {
     errorMessage.value = formatWorkflowError(error)
   } finally {
-    loading.value = false
+    startingRun.value = false
   }
 }
 
