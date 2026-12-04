@@ -7,7 +7,11 @@
         <div class="auth-form-logo">
           <BrandMark />
         </div>
-        <h1>{{ isOtpStep ? 'Enter verification code' : isForgotPasswordStep ? 'Choose a new password' : isForgot ? 'Forgot your password?' : isReset ? 'Choose a new password' : 'Welcome to KAIRO' }}</h1>
+        <div v-if="isAdminMode" class="admin-role-pill">
+          <IconShieldCheck :size="13" stroke-width="2" aria-hidden="true" />
+          <span>Role: Admin</span>
+        </div>
+        <h1>{{ isOtpStep ? 'Enter verification code' : isForgotPasswordStep ? 'Choose a new password' : isForgot ? 'Forgot your password?' : isReset ? 'Choose a new password' : isAdminMode ? 'Admin sign in' : 'Welcome to KAIRO' }}</h1>
         <p class="lead">
           {{ isOtpStep
             ? 'Enter the 6-character code sent to your email address.'
@@ -17,8 +21,37 @@
                 ? 'Enter your email and we will send a verification code if an account exists.'
                 : isReset
                   ? 'Create a new password with at least 8 characters, including uppercase, lowercase, number, and symbol.'
-                  : 'Sign in to your account to get started' }}
+                  : isAdminMode
+                    ? 'Sign in with your administrator credentials'
+                    : 'Sign in to your account to get started' }}
         </p>
+
+        <div v-if="!isPasswordRecovery" class="role-switcher" role="tablist" aria-label="Account role">
+          <button
+            type="button"
+            role="tab"
+            class="role-tab"
+            :class="{ 'is-active': !isAdminMode }"
+            :aria-selected="!isAdminMode"
+            :disabled="auth.loading || isSubmitting"
+            @click="selectAccountRole('DEVELOPER')"
+          >
+            <IconUser :size="15" stroke-width="1.9" aria-hidden="true" />
+            <span>User</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="role-tab"
+            :class="{ 'is-active': isAdminMode }"
+            :aria-selected="isAdminMode"
+            :disabled="auth.loading || isSubmitting"
+            @click="selectAccountRole('ADMIN')"
+          >
+            <IconShieldCheck :size="15" stroke-width="1.9" aria-hidden="true" />
+            <span>Admin</span>
+          </button>
+        </div>
 
         <div v-if="(formError || auth.authError) && countdownSeconds > 0" class="auth-error countdown-box" role="status" aria-live="polite">
           <IconClock :size="15" class="countdown-icon" />
@@ -36,7 +69,7 @@
         </div>
 
         <template v-else>
-          <div v-if="!isPasswordRecovery" class="oauth-stack">
+          <div v-if="!isPasswordRecovery && !isAdminMode" class="oauth-stack">
             <a
               class="oauth-button"
               :class="{ 'is-loading': pendingOAuth === 'google' }"
@@ -61,12 +94,12 @@
             </a>
           </div>
 
-          <div v-if="!isPasswordRecovery" class="oauth-divider">
+          <div v-if="!isPasswordRecovery && !isAdminMode" class="oauth-divider">
             <span>Or</span>
           </div>
 
           <div v-if="!isReset && !isOtpStep && !isForgotPasswordStep" class="field">
-            <label for="email">Email</label>
+            <label for="email">{{ isAdminMode ? 'Admin email' : 'Email' }}</label>
             <input
               id="email"
               v-model="email"
@@ -75,13 +108,39 @@
               type="email"
               autocomplete="email"
               spellcheck="false"
-              enterkeyhint="done"
-              placeholder="Enter your email"
+              :enterkeyhint="isAdminMode ? 'next' : 'done'"
+              :placeholder="isAdminMode ? 'admin@kairo.ai' : 'Enter your email'"
               :aria-invalid="Boolean(emailError)"
               aria-describedby="email-error"
               :class="{ 'input-invalid': emailError }"
             />
             <small v-if="emailError" id="email-error" class="field-error">{{ emailError }}</small>
+          </div>
+
+          <div v-if="isAdminMode" class="field" style="margin-top: 14px">
+            <div class="field-label-row">
+              <label for="admin-password">Password</label>
+              <RouterLink class="forgot-link" to="/forgot-password">Forgot password?</RouterLink>
+            </div>
+            <div class="password-input">
+              <input
+                id="admin-password"
+                v-model="password"
+                name="password"
+                required
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="current-password"
+                enterkeyhint="done"
+                placeholder="Enter your password"
+                :aria-invalid="Boolean(passwordError)"
+                aria-describedby="password-error"
+                :class="{ 'input-invalid': passwordError }"
+              />
+              <button type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
+                {{ showPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            <small v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</small>
           </div>
 
           <div v-if="isOtpStep" class="otp-email-note">
@@ -169,7 +228,7 @@
             :aria-busy="(auth.loading || isSubmitting) ? 'true' : undefined"
           >
             <span v-if="auth.loading || isSubmitting" class="btn-loading-spinner" aria-hidden="true"></span>
-            <span>{{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : 'Continue')) }}</span>
+            <span>{{ auth.loading || isSubmitting ? (isAdminMode ? 'Signing in…' : 'Please wait…') : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : isAdminMode ? 'Sign in as Admin' : 'Continue')) }}</span>
           </button>
         </template>
 
@@ -179,7 +238,7 @@
         </p>
 
         <p class="auth-legal-note">
-          Secure authentication for your KAIRO workspace —
+          {{ isAdminMode ? 'Restricted to authorized KAIRO administrators —' : 'Secure authentication for your KAIRO workspace —' }}
           <RouterLink to="/chat">Return to KAIRO Chat</RouterLink>
         </p>
       </form>
@@ -190,7 +249,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { IconClock } from '@tabler/icons-vue'
+import { IconClock, IconShieldCheck, IconUser } from '@tabler/icons-vue'
 import BrandMark from '@/components/branding/BrandMark.vue'
 import AuthShowcase from '@/components/auth/AuthShowcase.vue'
 import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
@@ -297,7 +356,39 @@ const isReset = computed(() => props.mode === 'reset')
 const isOtpStep = computed(() => isForgot.value && recoveryStep.value === 'otp')
 const isForgotPasswordStep = computed(() => isForgot.value && recoveryStep.value === 'password')
 const isPasswordRecovery = computed(() => isForgot.value || isReset.value)
+const selectedRole = ref(props.mode === 'admin' ? 'ADMIN' : 'DEVELOPER')
+const isAdminMode = computed(() => !isPasswordRecovery.value && selectedRole.value === 'ADMIN')
 const resetToken = computed(() => String(route.query.token || route.query.reset_token || '').trim())
+
+watch(
+  () => props.mode,
+  (mode) => {
+    selectedRole.value = mode === 'admin' ? 'ADMIN' : 'DEVELOPER'
+    formError.value = ''
+    emailError.value = ''
+    passwordError.value = ''
+    confirmPasswordError.value = ''
+    otpError.value = ''
+    auth.resetError()
+  },
+)
+
+const selectAccountRole = (nextRole) => {
+  if (selectedRole.value === nextRole || isSubmitting.value || auth.loading) return
+  selectedRole.value = nextRole
+  formError.value = ''
+  emailError.value = ''
+  passwordError.value = ''
+  verificationMessage.value = ''
+  auth.resetError()
+  if (nextRole === 'DEVELOPER') {
+    password.value = ''
+  }
+  const targetName = nextRole === 'ADMIN' ? 'admin-login' : 'login'
+  if (route.name !== targetName) {
+    router.replace({ name: targetName, query: route.query })
+  }
+}
 
 const passwordPolicy = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,128}$/
 
@@ -319,6 +410,10 @@ const validateForm = () => {
 
   if (!isReset.value && !isForgotPasswordStep.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
     emailError.value = 'Please enter a valid email address.'
+  }
+
+  if (isAdminMode.value && !password.value) {
+    passwordError.value = 'Please enter your password.'
   }
 
   if (isReset.value || isForgotPasswordStep.value) validatePasswordField()
@@ -448,6 +543,28 @@ const submit = async () => {
     return
   }
 
+  if (isAdminMode.value) {
+    isSubmitting.value = true
+    try {
+      const loggedInUser = await auth.login({
+        email: email.value,
+        password: password.value,
+        accountType: 'ADMIN',
+      })
+      const isPriv = ['ADMIN', 'OPERATOR'].includes(String(auth.role || loggedInUser?.role || '').toUpperCase())
+      const redirect = String(route.query.redirect || '')
+      router.replace(isInternalRedirect(redirect) ? redirect : (isPriv ? { name: 'overview' } : { name: 'chat' }))
+    } catch (error) {
+      if (error?.status === 429 || error?.code === 'AUTH_RATE_LIMITED' || error?.retryAfter) {
+        startCountdown(error.retryAfter || parseSecondsFromText(error.message) || 900)
+      }
+      formError.value = error instanceof ApiError ? error.message : 'Invalid admin credentials.'
+    } finally {
+      isSubmitting.value = false
+    }
+    return
+  }
+
   isSubmitting.value = true
   try {
     await api.requestEmailLogin(email.value)
@@ -469,6 +586,92 @@ const submit = async () => {
 <style scoped>
 .auth-panel .field {
   margin-top: 0;
+}
+
+.admin-role-pill {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 auto 10px;
+  padding: 4px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #334155;
+  background: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.role-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: -2px 0 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+
+.role-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: #64748b;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.role-tab:hover:not(.is-active):not(:disabled) {
+  color: #0f172a;
+}
+
+.role-tab.is-active {
+  color: #0f172a;
+  background: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+}
+
+.role-tab:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 2px;
+}
+
+.role-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.forgot-link {
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .oauth-stack {
