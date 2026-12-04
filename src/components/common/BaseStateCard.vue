@@ -1,41 +1,35 @@
 <template>
-	<div class="row g-3 stats-row" aria-label="Workspace statistics">
-		<div
+	<div class="stats-row" :class="`cols-${columnCount}`" aria-label="Workspace statistics">
+		<article
 			v-for="stat in stats"
 			:key="stat.label"
-			:class="stats.length === 3 ? 'col-12 col-md-4' : (stats.length === 2 ? 'col-12 col-md-6' : 'col-3')"
+			class="stat-card"
+			:class="{ 'is-clickable': stat.clickable === true, 'is-active': stat.isActive }"
+			:tabindex="stat.clickable ? 0 : undefined"
+			@click="stat.clickable && $emit('select-stat', stat)"
+			@keydown.enter="stat.clickable && $emit('select-stat', stat)"
 		>
-			<article
-				class="stat-card"
-				:class="{ 'is-clickable': stat.clickable === true, 'is-active': stat.isActive }"
-				:tabindex="stat.clickable ? 0 : undefined"
-				@click="stat.clickable && $emit('select-stat', stat)"
-				@keydown.enter="stat.clickable && $emit('select-stat', stat)"
-			>
-				<!-- Top Row: Icon + Label side-by-side -->
-				<div class="stat-top-row">
-					<div class="stat-icon" :class="stat.tone">
-						<component :is="iconMap[stat.icon] || iconMap.bolt" :size="20" :stroke-width="2.2" />
-					</div>
-					<span class="stat-label">{{ stat.label }}</span>
+			<div class="stat-top-row">
+				<span class="stat-label">{{ stat.label }}</span>
+				<div class="stat-icon" :class="stat.tone">
+					<component :is="iconMap[stat.icon] || iconMap.bolt" :size="17" :stroke-width="2" />
 				</div>
+			</div>
 
-				<!-- Middle: Big Value -->
-				<div class="stat-main-value">
-					<strong class="stat-value">{{ stat.value }}</strong>
-				</div>
+			<div class="stat-main-value">
+				<strong class="stat-value">{{ stat.value }}</strong>
+			</div>
 
-				<!-- Bottom: Trend + Subtitle -->
-				<div v-if="stat.change || stat.subtitle" class="stat-footer-row">
-					<span v-if="stat.change" :class="stat.changeTone || 'positive'" class="stat-change">{{ stat.change }}</span>
-					<span class="stat-subtitle">{{ stat.subtitle || 'Since last month' }}</span>
-				</div>
-			</article>
-		</div>
+			<div v-if="stat.change || stat.subtitle" class="stat-footer-row">
+				<span v-if="stat.change" :class="stat.changeTone || 'neutral'" class="stat-change">{{ stat.change }}</span>
+				<span v-if="stat.subtitle" class="stat-subtitle">{{ stat.subtitle }}</span>
+			</div>
+		</article>
 	</div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import {
 	IconAlertTriangle,
 	IconArrowUpRight,
@@ -46,7 +40,7 @@ import {
 	IconClock,
 } from '@tabler/icons-vue'
 
-defineProps({
+const props = defineProps({
 	stats: {
 		type: Array,
 		default: () => [],
@@ -54,6 +48,12 @@ defineProps({
 })
 
 defineEmits(['select-stat'])
+
+const columnCount = computed(() => {
+	if (props.stats.length === 2) return 2
+	if (props.stats.length === 3) return 3
+	return 4
+})
 
 const iconMap = {
 	alert: IconAlertTriangle,
@@ -68,32 +68,31 @@ const iconMap = {
 
 <style scoped>
 .stats-row {
-	margin-top: 16px;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 16px;
+	margin-top: 20px;
+}
+
+.stats-row.cols-3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stats-row.cols-2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .stat-card {
-	position: relative;
-	overflow: hidden;
 	min-width: 0;
-	padding: 22px 24px;
-	border: 1px solid #eef0f4;
-	border-radius: 16px;
-	background: #fff;
+	padding: 18px 20px;
+	border: 1px solid #e5e7eb;
+	border-radius: 12px;
+	background: #ffffff;
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.stat-card::after {
-	position: absolute;
-	inset: 0;
-	content: '';
-	background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), transparent 45%);
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 0.25s ease;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .stat-card.is-clickable {
@@ -101,141 +100,125 @@ const iconMap = {
 }
 
 .stat-card:hover {
-	border-color: #cbd5e1;
-	transform: translateY(-4px);
-	box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+	border-color: #d1d5db;
 }
 
-.stat-card:hover::after,
-.stat-card:focus-visible::after {
-	opacity: 1;
+.stat-card.is-clickable:hover {
+	border-color: #cbd5e1;
+	box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
 }
 
 .stat-card:focus-visible {
-	outline: 3px solid rgba(135, 81, 255, 0.28);
-	outline-offset: 3px;
-}
-
-.stat-icon {
-	transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.stat-card:hover .stat-icon {
-	transform: translateY(-2px) scale(1.06);
-	box-shadow: 0 6px 12px rgba(15, 23, 42, 0.08);
+	outline: 2px solid #4f46e5;
+	outline-offset: 2px;
 }
 
 .stat-card.is-active {
-	border-color: #8751ff;
-	box-shadow: 0 0 0 2px #8751ff, 0 8px 20px rgba(135, 81, 255, 0.1);
-	background: #fdfcff;
+	border-color: #4f46e5;
+	box-shadow: 0 0 0 1px #4f46e5;
+	background: #fafbff;
 }
 
 .stat-top-row {
 	display: flex;
 	align-items: center;
-	gap: 14px;
+	justify-content: space-between;
+	gap: 12px;
 }
 
 .stat-icon {
-	width: 44px;
-	height: 44px;
+	width: 34px;
+	height: 34px;
 	display: grid;
 	place-items: center;
-	border-radius: 12px;
-	font-size: 20px;
+	border-radius: 9px;
 	flex-shrink: 0;
 }
 
 .stat-label {
 	margin: 0;
-	color: #525c76;
-	font-size: 15px;
+	color: #6b7280;
+	font-size: 13px;
 	font-weight: 600;
-	line-height: 1.2;
+	line-height: 1.3;
 }
 
 .stat-main-value {
-	margin-top: 16px;
+	margin-top: 12px;
 	margin-bottom: 6px;
 }
 
 .stat-value {
 	color: #111827;
-	font-size: 32px;
-	font-weight: 800;
+	font-size: 28px;
+	font-weight: 750;
 	line-height: 1.1;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.025em;
+	font-variant-numeric: tabular-nums;
 }
 
 .stat-footer-row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	font-size: 13.5px;
+	flex-wrap: wrap;
+	gap: 6px;
+	font-size: 12.5px;
+	line-height: 1.4;
 }
 
 .stat-change {
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .stat-subtitle {
-	color: #64748b;
-	font-weight: 500;
+	color: #6b7280;
+	font-weight: 450;
 }
 
 .positive {
-	color: #10b981;
+	color: #059669;
 }
 
 .negative {
-	color: #ef4444;
+	color: #dc2626;
+}
+
+.neutral {
+	color: #374151;
 }
 
 .purple {
-	color: #8751ff;
-	background: #f5f3ff;
+	color: #4f46e5;
+	background: #eef2ff;
 }
 
 .green {
-	color: #10b981;
+	color: #059669;
 	background: #ecfdf5;
 }
 
 .blue {
-	color: #3b82f6;
+	color: #2563eb;
 	background: #eff6ff;
 }
 
 .red {
-	color: #ef4444;
+	color: #dc2626;
 	background: #fef2f2;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.stat-card,
-	.stat-card::after,
-	.stat-icon {
-		transition: none;
-	}
-
-	.stat-card:hover,
-	.stat-card:hover .stat-icon {
-		transform: none;
-	}
-}
-
-@media (max-width: 1000px) {
-	.col-3 {
-		flex: 0 0 50%;
-		max-width: 50%;
+@media (max-width: 1024px) {
+	.stats-row,
+	.stats-row.cols-3 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
 @media (max-width: 600px) {
-	.col-3 {
-		flex: 0 0 100%;
-		max-width: 100%;
+	.stats-row,
+	.stats-row.cols-3,
+	.stats-row.cols-2 {
+		grid-template-columns: 1fr;
 	}
 }
 </style>
