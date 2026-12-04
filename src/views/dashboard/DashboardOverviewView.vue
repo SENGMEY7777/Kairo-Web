@@ -13,8 +13,10 @@
             <span class="live-pulse"></span>
             <span>Live Data</span>
           </div>
-          <button class="secondary-btn" type="button" :disabled="isRefreshing" @click="manualRefresh">
-            <IconRefresh :size="14" :class="{ 'spin-icon': isRefreshing }" /> Refresh
+          <button class="secondary-btn" type="button" :disabled="isRefreshing" :aria-busy="isRefreshing ? 'true' : undefined" @click="manualRefresh">
+            <span v-if="isRefreshing" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconRefresh v-else :size="14" />
+            <span>{{ isRefreshing ? 'Refreshing…' : 'Refresh' }}</span>
           </button>
         </div>
       </header>
@@ -148,8 +150,10 @@
             <span class="live-pulse"></span>
             <span>Live Data</span>
           </div>
-          <button class="secondary-btn" type="button" :disabled="isRefreshing" @click="manualRefresh">
-            <IconRefresh :size="14" :class="{ 'spin-icon': isRefreshing }" /> Refresh
+          <button class="secondary-btn" type="button" :disabled="isRefreshing" :aria-busy="isRefreshing ? 'true' : undefined" @click="manualRefresh">
+            <span v-if="isRefreshing" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconRefresh v-else :size="14" />
+            <span>{{ isRefreshing ? 'Refreshing…' : 'Refresh' }}</span>
           </button>
         </div>
       </div>
@@ -538,18 +542,9 @@ h1 {
   transition: all 0.2s ease;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   background: #f8fafc;
   border-color: #cbd5e1;
-}
-
-.spin-icon {
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }
 
 .alert-danger,
