@@ -87,8 +87,14 @@
                 </select>
               </label>
             </div>
-            <button class="secondary-btn profile-save-button" type="submit" :disabled="profileLoading">
-              {{ profileLoading ? 'Saving…' : 'Save profile' }}
+            <button
+              class="secondary-btn profile-save-button"
+              type="submit"
+              :disabled="profileLoading"
+              :aria-busy="profileLoading ? 'true' : undefined"
+            >
+              <span v-if="profileLoading" class="btn-loading-spinner" aria-hidden="true"></span>
+              <span>{{ profileLoading ? 'Saving…' : 'Save profile' }}</span>
             </button>
           </form>
 
@@ -111,9 +117,16 @@
           <div class="eyebrow">Developer access</div>
           <h3>Create an API key</h3>
           <p>Keys are returned once. Keep the value private and rotate it if it is exposed.</p>
-          <button class="secondary-btn key-button" type="button" :disabled="loading" @click="createKey">
-            <IconShieldCheck :size="15" />
-            {{ loading ? 'Creating…' : 'Create API key' }}
+          <button
+            class="secondary-btn key-button"
+            type="button"
+            :disabled="loading"
+            :aria-busy="loading ? 'true' : undefined"
+            @click="createKey"
+          >
+            <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconShieldCheck v-else :size="15" />
+            <span>{{ loading ? 'Creating…' : 'Create API key' }}</span>
           </button>
           <div v-if="apiKey" class="key-box">
             <code>{{ apiKey }}</code>
@@ -124,8 +137,16 @@
         </div>
       </div>
 
-      <button class="danger-btn logout-button" type="button" @click="logout">
-        <IconLogout :size="15" /> Sign out
+      <button
+        class="danger-btn logout-button"
+        type="button"
+        :disabled="signingOut"
+        :aria-busy="signingOut ? 'true' : undefined"
+        @click="logout"
+      >
+        <span v-if="signingOut" class="btn-loading-spinner" aria-hidden="true"></span>
+        <IconLogout v-else :size="15" />
+        <span>{{ signingOut ? 'Signing out…' : 'Sign out' }}</span>
       </button>
     </section>
   </DashboardLayout>
@@ -144,6 +165,7 @@ const auth = useAuthStore()
 const router = useRouter()
 const apiKey = ref('')
 const loading = ref(false)
+const signingOut = ref(false)
 const message = ref('')
 const errorMessage = ref('')
 
@@ -290,8 +312,14 @@ const copyKey = async () => {
 }
 
 const logout = async () => {
-  await router.replace({ name: 'chat' })
-  await auth.logout()
+  if (signingOut.value) return
+  signingOut.value = true
+  try {
+    await auth.logout({ minDurationMs: 450 })
+    await router.replace({ name: 'chat' })
+  } finally {
+    signingOut.value = false
+  }
 }
 </script>
 
