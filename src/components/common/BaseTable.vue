@@ -57,12 +57,11 @@ const getRowKey = (row, index) => {
 .table-wrapper {
     position: relative;
     width: 100%;
-    min-height: 200px;
+    min-height: 180px;
     overflow-x: auto;
-    border: 1px solid #e3e5e9;
-    border-radius: 12px;
-    background: #fff;
-    transition: all 0.25s ease;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #ffffff;
 }
 
 .table-overlay-spinner {
@@ -72,54 +71,59 @@ const getRowKey = (row, index) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.76);
+    background: rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(2px);
-    border-radius: 12px;
+    border-radius: 10px;
 }
 
 .base-table {
     width: 100%;
     min-width: 560px;
     border-collapse: collapse;
-    color: #152033;
-    font-size: 16px;
-    transition: opacity 0.25s ease, filter 0.25s ease;
+    color: #111827;
+    font-size: 13.5px;
+    transition: opacity 0.2s ease;
 }
 
 .base-table.table-dimmed {
-    opacity: 0.4;
+    opacity: 0.45;
     pointer-events: none;
-    filter: blur(0.5px);
 }
 
 .base-table th,
 .base-table td {
-    padding: 15px 20px;
+    padding: 12px 16px;
     text-align: left;
     vertical-align: middle;
 }
 
 .base-table th {
-    color: #152033;
-    background: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0;
-    text-transform: none;
+    color: #6b7280;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 11.5px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     white-space: nowrap;
 }
 
 .base-table td {
-    border-top: 1px solid #eef0f3;
+    border-top: 1px solid #f1f5f9;
+}
+
+.base-table tbody tr:first-child td {
+    border-top: 0;
 }
 
 .base-table tbody tr:hover {
-    background: #faf9ff;
+    background: #f9fafb;
 }
 
 .table-message {
-    padding: 38px 20px;
-    color: #8993a5;
+    padding: 36px 20px;
+    color: #6b7280;
+    font-size: 13.5px;
     text-align: center !important;
 }
 
