@@ -136,8 +136,16 @@
                 aria-describedby="password-error"
                 :class="{ 'input-invalid': passwordError }"
               />
-              <button type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
-                {{ showPassword ? 'Hide' : 'Show' }}
+              <button
+                class="password-toggle"
+                type="button"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-pressed="showPassword"
+                :title="showPassword ? 'Hide password' : 'Show password'"
+                @click="showPassword = !showPassword"
+              >
+                <IconEyeOff v-if="showPassword" :size="18" aria-hidden="true" />
+                <IconEye v-else :size="18" aria-hidden="true" />
               </button>
             </div>
             <small v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</small>
@@ -182,8 +190,16 @@
                 aria-describedby="password-error"
                 :class="{ 'input-invalid': passwordError }"
               />
-              <button type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
-                {{ showPassword ? 'Hide' : 'Show' }}
+              <button
+                class="password-toggle"
+                type="button"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-pressed="showPassword"
+                :title="showPassword ? 'Hide password' : 'Show password'"
+                @click="showPassword = !showPassword"
+              >
+                <IconEyeOff v-if="showPassword" :size="18" aria-hidden="true" />
+                <IconEye v-else :size="18" aria-hidden="true" />
               </button>
             </div>
             <small v-if="passwordError" id="password-error" class="field-error">{{ passwordError }}</small>
@@ -191,19 +207,32 @@
 
           <div v-if="isReset || isForgotPasswordStep" class="field" style="margin-top: 12px">
             <label for="confirm">Confirm password</label>
-            <input
-              id="confirm"
-              v-model="confirmPassword"
-              name="confirm-password"
-              required
-              type="password"
-              autocomplete="new-password"
-              enterkeyhint="done"
-              placeholder="Confirm your password"
-              :aria-invalid="Boolean(confirmPasswordError)"
-              aria-describedby="confirm-password-error"
-              :class="{ 'input-invalid': confirmPasswordError }"
-            />
+            <div class="password-input">
+              <input
+                id="confirm"
+                v-model="confirmPassword"
+                name="confirm-password"
+                required
+                :type="showConfirmPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                enterkeyhint="done"
+                placeholder="Confirm your password"
+                :aria-invalid="Boolean(confirmPasswordError)"
+                aria-describedby="confirm-password-error"
+                :class="{ 'input-invalid': confirmPasswordError }"
+              />
+              <button
+                class="password-toggle"
+                type="button"
+                :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+                :aria-pressed="showConfirmPassword"
+                :title="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+                @click="showConfirmPassword = !showConfirmPassword"
+              >
+                <IconEyeOff v-if="showConfirmPassword" :size="18" aria-hidden="true" />
+                <IconEye v-else :size="18" aria-hidden="true" />
+              </button>
+            </div>
             <small v-if="confirmPasswordError" id="confirm-password-error" class="field-error">{{ confirmPasswordError }}</small>
           </div>
 
@@ -249,7 +278,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { IconClock, IconShieldCheck, IconUser } from '@tabler/icons-vue'
+import { IconClock, IconEye, IconEyeOff, IconShieldCheck, IconUser } from '@tabler/icons-vue'
 import BrandMark from '@/components/branding/BrandMark.vue'
 import AuthShowcase from '@/components/auth/AuthShowcase.vue'
 import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
@@ -269,6 +298,7 @@ const email = ref(String(route.query.email || ''))
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 const verificationMessage = ref('')
 const formError = ref('')
 const emailError = ref('')
@@ -803,10 +833,15 @@ const submit = async () => {
 }
 
 .password-input button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
   padding: 10px 12px;
   color: #4b5563;
   background: transparent;
-  font-size: 11.5px;
   font-weight: 650;
   cursor: pointer;
 }
