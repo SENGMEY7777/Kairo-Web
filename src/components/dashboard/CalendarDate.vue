@@ -1,13 +1,15 @@
 <template>
     <article class="calendar-panel" aria-label="Calendar">
         <div class="calendar-header">
-            <div>
-                <h2>{{ monthName }} {{ displayedYear }}</h2>
-            </div>
+            <h2>{{ monthName }} {{ displayedYear }}</h2>
             <div class="calendar-controls">
-                <button type="button" aria-label="Previous month" @click="changeMonth(-1)">&#8249;</button>
+                <button type="button" class="nav-btn" aria-label="Previous month" @click="changeMonth(-1)">
+                    <IconChevronLeft :size="15" stroke-width="2" />
+                </button>
                 <button type="button" aria-label="Reset to Today" class="today-btn" @click="resetToToday">Today</button>
-                <button type="button" aria-label="Next month" @click="changeMonth(1)">&#8250;</button>
+                <button type="button" class="nav-btn" aria-label="Next month" @click="changeMonth(1)">
+                    <IconChevronRight :size="15" stroke-width="2" />
+                </button>
             </div>
         </div>
         <div class="weekdays" aria-hidden="true">
@@ -32,13 +34,14 @@
             </button>
         </div>
         <div class="calendar-footer">
-            <span class="selected-label">Filter: <strong>{{ selectedDateLabel }}</strong></span>
+            <span class="selected-label">Selected: <strong>{{ selectedDateLabel }}</strong></span>
         </div>
     </article>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-vue'
 
 const props = defineProps({
     modelValue: {
@@ -134,11 +137,14 @@ const changeMonth = (offset) => {
 
 <style scoped>
 .calendar-panel {
-    flex: 0 0 calc(33.333333% - 12px);
-    padding: 24px;
-    border: 1px solid #e3e5e9;
-    border-radius: 14px;
-    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .calendar-header,
@@ -149,110 +155,127 @@ const changeMonth = (offset) => {
 
 .calendar-header {
     justify-content: space-between;
-    gap: 12px;
-}
-
-.calendar-label {
-    margin: 0 0 6px;
-    color: #697489;
-    font-size: 13px;
+    gap: 10px;
 }
 
 .calendar-header h2 {
     margin: 0;
-    color: #152033;
-    font-size: 20px;
+    color: #111827;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
 }
 
 .calendar-controls {
     gap: 6px;
 }
 
-.calendar-controls button {
-    width: 32px;
-    height: 32px;
-    border: 1px solid #e3e5e9;
-    border-radius: 50%;
-    color: #687487;
-    background: #fff;
-    font-size: 23px;
-    line-height: 1;
+.calendar-controls .nav-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    color: #4b5563;
+    background: #ffffff;
     cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.calendar-controls button:hover,
+.calendar-controls .nav-btn:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+    color: #111827;
+}
+
 .calendar-controls button:focus-visible {
-    background: #f0efff;
-    outline: none;
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
 }
 
 .weekdays,
 .calendar-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     text-align: center;
 }
 
 .weekdays {
-    margin-top: 24px;
-    color: #8993a5;
+    margin-top: 16px;
+    color: #6b7280;
     font-size: 11px;
     font-weight: 600;
 }
 
 .calendar-grid {
-    gap: 4px 2px;
-    margin-top: 10px;
+    gap: 3px;
+    margin-top: 8px;
 }
 
 .date-cell {
+    display: grid;
+    place-items: center;
     aspect-ratio: 1;
-    border: 0;
+    max-width: 36px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    border: 1px solid transparent;
     border-radius: 50%;
-    color: #152033;
+    color: #111827;
     background: transparent;
-    font-size: 13px;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.date-cell:hover,
+.date-cell:hover {
+    background: #f3f4f6;
+}
+
 .date-cell:focus-visible {
-    background: #f0efff;
-    outline: none;
+    outline: 2px solid #4f46e5;
+    outline-offset: 1px;
 }
 
 .calendar-controls button.today-btn {
-    width: auto;
     height: 28px;
     padding: 0 10px;
-    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
     font-size: 12px;
-    font-weight: 700;
-    color: #8751ff;
-    background: #f5f3ff;
-    border: 1px solid #ddd6fe;
+    font-weight: 600;
+    color: #374151;
+    background: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .calendar-controls button.today-btn:hover {
-    background: #ede9fe;
+    border-color: #cbd5e1;
+    background: #f8fafc;
+    color: #111827;
 }
 
 .date-cell.selected {
-    color: #fff !important;
-    background: #8751ff !important;
-    font-weight: 700;
-    box-shadow: 0 4px 10px rgba(135, 81, 255, 0.35);
+    color: #ffffff;
+    background: #111827;
+    font-weight: 650;
 }
 
 .date-cell.is-today:not(.selected) {
-    border: 2px solid #8751ff;
-    font-weight: 800;
-    color: #8751ff;
-    background: #f5f3ff;
+    border-color: #4f46e5;
+    color: #4f46e5;
+    font-weight: 700;
+    background: #eef2ff;
 }
 
 .date-cell.muted {
-    color: #c1c7d1;
+    color: #9ca3af;
 }
 
 .calendar-footer {
@@ -265,17 +288,12 @@ const changeMonth = (offset) => {
 }
 
 .selected-label {
-    font-size: 12.5px;
-    color: #64748b;
+    font-size: 12px;
+    color: #6b7280;
 }
 
 .selected-label strong {
-    color: #8751ff;
-}
-
-@media (max-width: 1000px) {
-    .calendar-panel {
-        flex-basis: auto;
-    }
+    color: #111827;
+    font-weight: 600;
 }
 </style>
