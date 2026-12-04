@@ -37,13 +37,27 @@
 
         <template v-else>
           <div v-if="!isPasswordRecovery" class="oauth-stack">
-            <a class="oauth-button" :href="`${apiBaseUrl}/developer/auth/google`">
-              <OAuthProviderIcon provider="google" :size="18" />
-              <span>Continue with Google</span>
+            <a
+              class="oauth-button"
+              :class="{ 'is-loading': pendingOAuth === 'google' }"
+              :href="`${apiBaseUrl}/developer/auth/google`"
+              :aria-busy="pendingOAuth === 'google' ? 'true' : undefined"
+              @click="handleOAuthClick($event, 'google')"
+            >
+              <span v-if="pendingOAuth === 'google'" class="btn-loading-spinner" aria-hidden="true"></span>
+              <OAuthProviderIcon v-else provider="google" :size="18" />
+              <span>{{ pendingOAuth === 'google' ? 'Connecting to Google…' : 'Continue with Google' }}</span>
             </a>
-            <a class="oauth-button" :href="`${apiBaseUrl}/developer/auth/github`">
-              <OAuthProviderIcon provider="github" :size="18" />
-              <span>Continue with GitHub</span>
+            <a
+              class="oauth-button"
+              :class="{ 'is-loading': pendingOAuth === 'github' }"
+              :href="`${apiBaseUrl}/developer/auth/github`"
+              :aria-busy="pendingOAuth === 'github' ? 'true' : undefined"
+              @click="handleOAuthClick($event, 'github')"
+            >
+              <span v-if="pendingOAuth === 'github'" class="btn-loading-spinner" aria-hidden="true"></span>
+              <OAuthProviderIcon v-else provider="github" :size="18" />
+              <span>{{ pendingOAuth === 'github' ? 'Connecting to GitHub…' : 'Continue with GitHub' }}</span>
             </a>
           </div>
 
@@ -135,12 +149,27 @@
           </div>
 
           <div v-if="isOtpStep" class="otp-actions">
-            <button class="text-btn" type="button" :disabled="isSubmitting" @click="useDifferentEmail">Use a different email</button>
-            <button class="text-btn" type="button" :disabled="isSubmitting" @click="requestOtp">Resend code</button>
+            <button class="text-btn" type="button" :disabled="isSubmitting || resendingOtp" @click="useDifferentEmail">Use a different email</button>
+            <button
+              class="text-btn"
+              type="button"
+              :disabled="isSubmitting || resendingOtp"
+              :aria-busy="resendingOtp ? 'true' : undefined"
+              @click="requestOtp({ isResend: true })"
+            >
+              <span v-if="resendingOtp" class="btn-loading-spinner btn-loading-spinner--sm" aria-hidden="true"></span>
+              <span>{{ resendingOtp ? 'Sending…' : 'Resend code' }}</span>
+            </button>
           </div>
 
-          <button class="auth-submit" type="submit" :disabled="auth.loading || isSubmitting || countdownSeconds > 0">
-            {{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : 'Continue')) }}
+          <button
+            class="auth-submit"
+            type="submit"
+            :disabled="auth.loading || isSubmitting || resendingOtp || countdownSeconds > 0"
+            :aria-busy="(auth.loading || isSubmitting) ? 'true' : undefined"
+          >
+            <span v-if="auth.loading || isSubmitting" class="btn-loading-spinner" aria-hidden="true"></span>
+            <span>{{ auth.loading || isSubmitting ? 'Please wait…' : (countdownSeconds > 0 ? `Try again in ${formatCountdown(countdownSeconds)}` : (isOtpStep ? 'Verify code' : isForgotPasswordStep ? 'Reset password' : isForgot ? 'Send verification code' : isReset ? 'Reset password' : 'Continue')) }}</span>
           </button>
         </template>
 
@@ -159,7 +188,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { IconClock } from '@tabler/icons-vue'
 import BrandMark from '@/components/branding/BrandMark.vue'
@@ -191,7 +220,26 @@ const otpError = ref('')
 const otpResetToken = ref('')
 const recoveryStep = ref('email')
 const isSubmitting = ref(false)
+const resendingOtp = ref(false)
+const pendingOAuth = ref('')
 const passwordResetCompleted = ref(false)
+
+const handleOAuthClick = (event, provider) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  if (pendingOAuth.value) {
+    event.preventDefault()
+    return
+  }
+  pendingOAuth.value = provider
+}
+
+const resetPendingOAuth = () => {
+  pendingOAuth.value = ''
+}
+
+onMounted(() => {
+  window.addEventListener('pageshow', resetPendingOAuth)
+})
 
 const countdownSeconds = ref(0)
 let countdownTimer = null
@@ -241,6 +289,7 @@ watch(
 
 onBeforeUnmount(() => {
   if (countdownTimer) clearInterval(countdownTimer)
+  window.removeEventListener('pageshow', resetPendingOAuth)
 })
 
 const isForgot = computed(() => props.mode === 'forgot')
@@ -285,7 +334,7 @@ const validateForm = () => {
   return !emailError.value && !passwordError.value && !confirmPasswordError.value && !otpError.value
 }
 
-const requestOtp = async () => {
+const requestOtp = async ({ isResend = false } = {}) => {
   email.value = email.value.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
     emailError.value = 'Please enter a valid email address.'
@@ -294,7 +343,8 @@ const requestOtp = async () => {
 
   formError.value = ''
   verificationMessage.value = ''
-  isSubmitting.value = true
+  if (isResend) resendingOtp.value = true
+  else isSubmitting.value = true
   try {
     await api.sendPasswordResetOtp({ email: email.value })
     recoveryStep.value = 'otp'
@@ -306,6 +356,7 @@ const requestOtp = async () => {
     }
     formError.value = error instanceof ApiError ? error.message : 'Unable to send the verification code.'
   } finally {
+    resendingOtp.value = false
     isSubmitting.value = false
   }
 }
@@ -496,7 +547,15 @@ const submit = async () => {
   margin-top: 12px;
 }
 
+.oauth-button.is-loading {
+  cursor: wait;
+  opacity: 0.85;
+}
+
 .text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 0;
   color: #4f46e5;
   background: transparent;
