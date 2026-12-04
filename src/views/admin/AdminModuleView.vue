@@ -7,9 +7,10 @@
           <h1>{{ currentModule.title }}</h1>
           <p>{{ currentModule.description }}</p>
         </div>
-        <button class="secondary-btn" type="button" :disabled="loading" @click="load">
-          <IconRefresh :size="14" :class="{ 'spin-icon': loading }" />
-          {{ loading ? 'Refreshing…' : 'Refresh' }}
+        <button class="secondary-btn" type="button" :disabled="loading" :aria-busy="loading ? 'true' : undefined" @click="load">
+          <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
+          <IconRefresh v-else :size="14" />
+          <span>{{ loading ? 'Refreshing…' : 'Refresh' }}</span>
         </button>
       </div>
 
