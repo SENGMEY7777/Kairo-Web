@@ -1532,12 +1532,26 @@
   transition: all 0.15s ease;
 }
 
+.primary-btn:disabled,
+.secondary-btn:disabled,
+.danger-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.primary-btn[aria-busy='true'],
+.secondary-btn[aria-busy='true'],
+.danger-btn[aria-busy='true'] {
+  opacity: 0.88;
+  cursor: wait;
+}
+
 .primary-btn {
   color: #ffffff;
   background: #111827;
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   background: #1f2937;
 }
 
@@ -1547,7 +1561,7 @@
   background: #ffffff;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   border-color: #c7d2fe;
   color: #4f46e5;
   background: #f5f7ff;
@@ -1558,8 +1572,51 @@
   background: #fef2f2;
 }
 
-.danger-btn:hover {
+.danger-btn:hover:not(:disabled) {
   background: #fee2e2;
+}
+
+/* Standard Button Loading Spinner */
+.btn-loading-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  animation: kairo-btn-spin 0.65s linear infinite;
+}
+
+@supports (border-color: color-mix(in srgb, currentColor 25%, transparent)) {
+  .btn-loading-spinner {
+    border-color: color-mix(in srgb, currentColor 25%, transparent);
+    border-top-color: currentColor;
+  }
+}
+
+.btn-loading-spinner--sm {
+  width: 12px;
+  height: 12px;
+  border-width: 1.75px;
+}
+
+.btn-loading-spinner--md {
+  width: 15px;
+  height: 15px;
+}
+
+@keyframes kairo-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-loading-spinner {
+    animation-duration: 1.4s;
+  }
 }
 
 /* Grids & Cards */
@@ -2112,6 +2169,10 @@
 }
 
 .auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   min-height: 44px;
   margin-top: 16px;
