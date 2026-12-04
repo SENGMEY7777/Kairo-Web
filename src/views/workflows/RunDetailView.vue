@@ -58,10 +58,12 @@
             class="zyn-stop-btn"
             type="button"
             :disabled="cancelling"
+            :aria-busy="cancelling ? 'true' : undefined"
             title="Stop this running workflow"
             @click="stopWorkflowRun"
           >
-            <IconPlayerStop :size="14" />
+            <span v-if="cancelling" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconPlayerStop v-else :size="14" />
             <span>{{ cancelling ? 'Stopping...' : 'Stop' }}</span>
           </button>
 
@@ -87,18 +89,24 @@
             v-else-if="isRunFailed"
             class="zyn-primary-btn retry-workflow-btn"
             type="button"
+            :disabled="refreshing"
+            :aria-busy="refreshing ? 'true' : undefined"
             @click="retryWorkflow"
           >
-            <IconRefresh :size="14" />
+            <span v-if="refreshing" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconRefresh v-else :size="14" />
             <span>{{ refreshing ? 'Retrying...' : 'Retry workflow' }}</span>
           </button>
           <button
             v-else
             class="zyn-primary-btn"
             type="button"
+            :disabled="refreshing"
+            :aria-busy="refreshing ? 'true' : undefined"
             @click="load(true)"
           >
-            <component :is="refreshing ? IconClock : IconCheck" :size="14" />
+            <span v-if="refreshing" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconCheck v-else :size="14" />
             <span>{{ refreshing ? 'Syncing...' : 'Publish' }}</span>
           </button>
 
@@ -600,8 +608,15 @@
                 placeholder="Ask AI to optimize, add tasks, or debug..."
                 @keydown.enter="sendAiPrompt"
               />
-              <button class="ai-send-btn" type="button" :disabled="aiLoading" @click="sendAiPrompt">
-                {{ aiLoading ? 'Thinking...' : 'Send' }}
+              <button
+                class="ai-send-btn"
+                type="button"
+                :disabled="aiLoading"
+                :aria-busy="aiLoading ? 'true' : undefined"
+                @click="sendAiPrompt"
+              >
+                <span v-if="aiLoading" class="btn-loading-spinner btn-loading-spinner--sm" aria-hidden="true"></span>
+                <span>{{ aiLoading ? 'Thinking...' : 'Send' }}</span>
               </button>
             </div>
           </div>
@@ -656,11 +671,26 @@
             <button class="zyn-secondary-btn" type="button" :disabled="deciding" @click="approvalModalOpen = false">
               Cancel
             </button>
-            <button class="zyn-danger-btn" type="button" :disabled="deciding" @click="submitDecision('REJECTED')">
-              Reject
+            <button
+              class="zyn-danger-btn"
+              type="button"
+              :disabled="deciding"
+              :aria-busy="deciding && decisionStatus === 'REJECTED' ? 'true' : undefined"
+              @click="submitDecision('REJECTED')"
+            >
+              <span v-if="deciding && decisionStatus === 'REJECTED'" class="btn-loading-spinner btn-loading-spinner--sm" aria-hidden="true"></span>
+              <span>{{ deciding && decisionStatus === 'REJECTED' ? 'Processing…' : 'Reject' }}</span>
             </button>
-            <button class="zyn-primary-btn" type="button" :disabled="deciding" @click="submitDecision('APPROVED')">
-              <IconCheck :size="14" /> {{ deciding ? 'Processing…' : 'Approve & Continue' }}
+            <button
+              class="zyn-primary-btn"
+              type="button"
+              :disabled="deciding"
+              :aria-busy="deciding && decisionStatus === 'APPROVED' ? 'true' : undefined"
+              @click="submitDecision('APPROVED')"
+            >
+              <span v-if="deciding && decisionStatus === 'APPROVED'" class="btn-loading-spinner btn-loading-spinner--sm" aria-hidden="true"></span>
+              <IconCheck v-else :size="14" />
+              <span>{{ deciding && decisionStatus === 'APPROVED' ? 'Processing…' : 'Approve & Continue' }}</span>
             </button>
           </div>
         </div>
@@ -679,7 +709,6 @@ import {
   IconPlayerPlay,
   IconPlayerStop,
   IconLoader2,
-  IconClock,
   IconCheck,
   IconDotsVertical,
   IconChevronDown,
@@ -751,6 +780,7 @@ const aiLoading = ref(false)
 const approvalModalOpen = ref(false)
 const selectedApproval = ref(null)
 const deciding = ref(false)
+const decisionStatus = ref('')
 const rejectionReason = ref('')
 const approvalError = ref('')
 
@@ -1003,6 +1033,7 @@ const submitDecision = async (status) => {
   }
 
   deciding.value = true
+  decisionStatus.value = status
   approvalError.value = ''
   const approvalId = selectedApproval.value.id
   const targetTaskId = selectedApproval.value.targetTaskId || selectedApproval.value.task_id
@@ -1093,6 +1124,7 @@ const submitDecision = async (status) => {
     approvalError.value = error instanceof ApiError ? error.message : 'Unable to submit decision.'
   } finally {
     deciding.value = false
+    decisionStatus.value = ''
   }
 }
 
@@ -2610,6 +2642,10 @@ onBeforeUnmount(() => {
 }
 
 .ai-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: #7c3aed;
   color: #ffffff;
   border: none;
@@ -2618,6 +2654,11 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.ai-send-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
 }
 
 /* Modals */
@@ -2799,6 +2840,10 @@ onBeforeUnmount(() => {
 }
 
 .zyn-danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: none;
   background: #ef4444;
   color: #ffffff;
@@ -2807,5 +2852,12 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.zyn-primary-btn:disabled,
+.zyn-secondary-btn:disabled,
+.zyn-danger-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
 }
 </style>
