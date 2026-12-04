@@ -60,18 +60,26 @@
           </small>
         </fieldset>
 
-        <button class="auth-submit" type="submit" :disabled="auth.loading || isSubmitting">
-          {{ auth.loading || isSubmitting ? 'Verifying…' : 'Verify & sign in' }}
+        <button
+          class="auth-submit"
+          type="submit"
+          :disabled="auth.loading || isSubmitting || isResending"
+          :aria-busy="(auth.loading || isSubmitting) ? 'true' : undefined"
+        >
+          <span v-if="auth.loading || isSubmitting" class="btn-loading-spinner" aria-hidden="true"></span>
+          <span>{{ auth.loading || isSubmitting ? 'Verifying…' : 'Verify & sign in' }}</span>
         </button>
 
         <div class="email-otp-actions">
           <button
             class="otp-action-btn"
             type="button"
-            :disabled="isSubmitting || resendCooldown > 0"
+            :disabled="isSubmitting || isResending || resendCooldown > 0"
+            :aria-busy="isResending ? 'true' : undefined"
             @click="resendLink"
           >
-            {{ resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : (isSubmitting ? 'Sending…' : 'Resend code') }}
+            <span v-if="isResending" class="btn-loading-spinner btn-loading-spinner--sm" aria-hidden="true"></span>
+            <span>{{ resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : (isResending ? 'Sending…' : 'Resend code') }}</span>
           </button>
           <span class="email-otp-sep" aria-hidden="true">·</span>
           <RouterLink class="otp-action-link" to="/login">Use a different email</RouterLink>
@@ -109,6 +117,7 @@ const otpError = ref('')
 const formError = ref('')
 const message = ref('')
 const isSubmitting = ref(false)
+const isResending = ref(false)
 const resendCooldown = ref(0)
 let cooldownTimer = null
 
@@ -270,7 +279,7 @@ const verifyOtp = async () => {
 }
 
 const resendLink = async () => {
-  if (resendCooldown.value > 0) return
+  if (resendCooldown.value > 0 || isResending.value) return
   formError.value = ''
   message.value = ''
   otpError.value = ''
@@ -280,7 +289,7 @@ const resendLink = async () => {
     return
   }
 
-  isSubmitting.value = true
+  isResending.value = true
   try {
     await api.requestEmailLogin(email.value)
     clearOtpCells()
@@ -289,7 +298,7 @@ const resendLink = async () => {
   } catch (error) {
     formError.value = error instanceof ApiError ? error.message : 'Unable to send a new sign-in email.'
   } finally {
-    isSubmitting.value = false
+    isResending.value = false
   }
 }
 </script>
@@ -416,6 +425,9 @@ const resendLink = async () => {
 
 .otp-action-btn,
 .otp-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: transparent;
