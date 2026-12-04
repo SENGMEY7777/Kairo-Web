@@ -7,8 +7,10 @@
           <h1>Approval queue</h1>
           <p>Review risky actions before they continue through a workflow.</p>
         </div>
-        <button class="secondary-btn" type="button" @click="load">
-          <IconClock :size="15" /> Refresh
+        <button class="secondary-btn" type="button" :disabled="loading" :aria-busy="loading ? 'true' : undefined" @click="load">
+          <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
+          <IconRefresh v-else :size="15" />
+          <span>{{ loading ? 'Refreshing…' : 'Refresh' }}</span>
         </button>
       </div>
 
@@ -56,13 +58,14 @@
           ></textarea>
         </div>
         <div class="form-actions">
-          <button class="danger-btn" type="button" :disabled="deciding" :aria-busy="deciding" @click="decide('REJECTED')">
-            <IconLoader2 v-if="deciding" :size="14" class="approval-spinner" />
-            {{ deciding ? 'Saving…' : 'Reject' }}
+          <button class="danger-btn" type="button" :disabled="deciding" :aria-busy="deciding && decisionStatus === 'REJECTED' ? 'true' : undefined" @click="decide('REJECTED')">
+            <span v-if="deciding && decisionStatus === 'REJECTED'" class="btn-loading-spinner" aria-hidden="true"></span>
+            <span>{{ deciding && decisionStatus === 'REJECTED' ? 'Saving…' : 'Reject' }}</span>
           </button>
-          <button class="primary-btn" type="button" :disabled="deciding" :aria-busy="deciding" @click="decide('APPROVED')">
-            <IconLoader2 v-if="deciding" :size="14" class="approval-spinner" />
-            <IconCheck v-else :size="14" /> {{ deciding ? 'Saving…' : 'Approve' }}
+          <button class="primary-btn" type="button" :disabled="deciding" :aria-busy="deciding && decisionStatus === 'APPROVED' ? 'true' : undefined" @click="decide('APPROVED')">
+            <span v-if="deciding && decisionStatus === 'APPROVED'" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconCheck v-else :size="14" />
+            <span>{{ deciding && decisionStatus === 'APPROVED' ? 'Saving…' : 'Approve' }}</span>
           </button>
         </div>
       </div>
@@ -73,7 +76,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
-import { IconClock, IconArrowRight, IconX, IconCheck, IconLoader2 } from '@tabler/icons-vue'
+import { IconArrowRight, IconCheck, IconRefresh, IconX } from '@tabler/icons-vue'
 import StatusPill from '@/components/common/StatusPill.vue'
 import { api, ApiError } from '@/services/api'
 import { formatDate } from '@/utils/formatters'
@@ -83,6 +86,7 @@ const approvals = ref([])
 const selected = ref(null)
 const loading = ref(true)
 const deciding = ref(false)
+const decisionStatus = ref('')
 const rejectionReason = ref('')
 const errorMessage = ref('')
 
@@ -115,6 +119,7 @@ const decide = async (status) => {
   }
 
   deciding.value = true
+  decisionStatus.value = status
   errorMessage.value = ''
   const startTime = Date.now()
   try {
@@ -147,6 +152,7 @@ const decide = async (status) => {
     errorMessage.value = error instanceof ApiError ? error.message : 'Unable to update approval.'
   } finally {
     deciding.value = false
+    decisionStatus.value = ''
   }
 }
 
@@ -222,15 +228,5 @@ onMounted(load)
   cursor: wait;
   opacity: 0.65;
   pointer-events: none;
-}
-
-.approval-spinner {
-  animation: approval-spin 0.85s linear infinite;
-}
-
-@keyframes approval-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>
