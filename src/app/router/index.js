@@ -54,7 +54,7 @@ const router = createRouter({
       path: '/chat',
       name: 'chat',
       component: views.chat,
-      meta: { layout: 'dashboard', title: 'AI Chat & Agent' },
+      meta: { layout: 'dashboard', title: 'AI Chat & Agent', disallowPrivileged: true },
     },
     {
       path: '/overview',
@@ -260,6 +260,10 @@ router.beforeEach((to) => {
 
   if (to.meta.guestOnly && auth.isAuthenticated) {
     return auth.isPrivileged ? { name: 'overview' } : { name: 'chat' }
+  }
+
+  if (to.meta.disallowPrivileged && auth.isAuthenticated && auth.isPrivileged) {
+    return { name: 'overview' }
   }
 
   if (to.meta.requiresAuth && !hasRequiredRole(to, auth)) {
