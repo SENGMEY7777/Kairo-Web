@@ -130,14 +130,14 @@ const slices = computed(() => {
     width: 100%;
     display: grid;
     justify-items: center;
-    gap: 18px;
-    margin-top: 12px;
+    gap: 14px;
+    margin-top: 10px;
 }
 
 .donut-container {
     position: relative;
     width: 100%;
-    max-width: 196px;
+    max-width: 172px;
     aspect-ratio: 1;
     display: grid;
     place-items: center;
