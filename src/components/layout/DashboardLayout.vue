@@ -534,6 +534,18 @@
       @confirm="confirmDeleteProject"
       @cancel="cancelDeleteProject"
     />
+    <ConfirmDialog
+      :open="logoutConfirmOpen"
+      title="Log out of KAIRO?"
+      :message="logoutConfirmMessage"
+      confirm-label="Log out"
+      loading-label="Logging out..."
+      :loading="logoutPending"
+      :close-on-confirm="false"
+      variant="logout"
+      @confirm="confirmAccountLogout"
+      @cancel="cancelAccountLogout"
+    />
   </div>
 </template>
 
@@ -949,6 +961,14 @@ const toggleMenu = (id, event) => {
 }
 
 const accountMenuOpen = ref(false)
+const logoutConfirmOpen = ref(false)
+const logoutPending = ref(false)
+const logoutTargetEmail = ref('')
+const logoutConfirmMessage = computed(() => (
+  logoutTargetEmail.value
+    ? `Are you sure you want to log out of ${logoutTargetEmail.value}?`
+    : 'Are you sure you want to log out of this account?'
+))
 
 const closeAllMenus = () => {
   activeMenuId.value = null
@@ -974,10 +994,27 @@ const openAccountSettings = () => {
 const handleAccountLogout = async () => {
   closeAllMenus()
   closeMenu()
-  if (route.name !== 'chat') {
-    await router.replace({ name: 'chat' })
+  logoutTargetEmail.value = auth.user?.email || ''
+  logoutConfirmOpen.value = true
+}
+
+const cancelAccountLogout = () => {
+  if (logoutPending.value) return
+  logoutConfirmOpen.value = false
+}
+
+const confirmAccountLogout = async () => {
+  if (logoutPending.value) return
+  logoutPending.value = true
+  try {
+    await auth.logout({ minDurationMs: 450 })
+    logoutConfirmOpen.value = false
+    if (route.name !== 'chat') {
+      await router.replace({ name: 'chat' })
+    }
+  } finally {
+    logoutPending.value = false
   }
-  await auth.logout()
 }
 
 const handlePin = (item) => {
