@@ -1,5 +1,5 @@
 <template>
-    <div class="channel-chart" aria-label="Delivery channel distribution">
+    <div class="channel-chart" aria-label="Execution channel distribution">
         <div class="donut-container">
             <svg class="donut-svg" viewBox="0 0 200 200">
                 <!-- Background track -->
@@ -8,8 +8,8 @@
                     cy="100"
                     r="70"
                     fill="none"
-                    stroke="#f8fafc"
-                    stroke-width="26"
+                    stroke="#f1f5f9"
+                    stroke-width="24"
                 />
                 <!-- Slices -->
                 <circle
@@ -25,7 +25,7 @@
                     r="70"
                     fill="none"
                     :stroke="slice.color"
-                    :stroke-width="activeChannel?.name === slice.name ? 30 : 26"
+                    :stroke-width="activeChannel?.name === slice.name ? 27 : 24"
                     :stroke-dasharray="`${slice.dash} ${circumference}`"
                     :stroke-dashoffset="slice.offset"
                     transform="rotate(-90 100 100)"
@@ -36,7 +36,7 @@
 
             <!-- Center display -->
             <div class="donut-center" aria-live="polite">
-                <span class="center-label">{{ activeChannel ? activeChannel.name : 'Total' }}</span>
+                <span class="center-label">{{ activeChannel ? activeChannel.name : 'Total Runs' }}</span>
                 <strong
                     class="center-value"
                     :style="activeChannel ? { color: activeChannel.color } : {}"
@@ -79,13 +79,7 @@ import { computed, ref } from 'vue'
 const props = defineProps({ channels: { type: Array, default: () => [] } })
 const activeChannel = ref(null)
 
-const channels = computed(() => props.channels.length ? props.channels : [
-    { name: 'PUSH', count: 35, value: 35, percentage: 35, tone: 'push', color: '#8751ff' },
-    { name: 'SMS', count: 20, value: 20, percentage: 20, tone: 'sms', color: '#54249b' },
-    { name: 'EMAIL', count: 20, value: 20, percentage: 20, tone: 'email', color: '#351276' },
-    { name: 'TELEGRAM', count: 15, value: 15, percentage: 15, tone: 'telegram', color: '#c1b2fa' },
-    { name: 'IN-APP', count: 10, value: 10, percentage: 10, tone: 'in-app', color: '#a58bef' },
-])
+const channels = computed(() => props.channels)
 
 const radius = 70
 const circumference = 2 * Math.PI * radius
@@ -106,16 +100,16 @@ function getChannelPercent(channel) {
 }
 
 const slices = computed(() => {
-    const list = channels.value
+    const list = channels.value.filter((c) => Number(c.count !== undefined ? c.count : (c.value || 0)) > 0)
     if (!list.length) return []
 
-    const gap = list.length > 1 ? 4 : 0
+    const gap = list.length > 1 ? 3 : 0
     let accumulated = 0
     const total = totalCount.value || 1
 
     return list.map((channel) => {
         const countVal = Number(channel.count !== undefined ? channel.count : (channel.value || 0))
-        const valueRatio = total > 0 ? countVal / total : 1 / list.length
+        const valueRatio = total > 0 ? countVal / total : 0
         const segmentLength = valueRatio * circumference
         const dash = Math.max(segmentLength - gap, 0)
         const offset = -accumulated
@@ -136,14 +130,14 @@ const slices = computed(() => {
     width: 100%;
     display: grid;
     justify-items: center;
-    gap: 20px;
-    margin-top: 16px;
+    gap: 18px;
+    margin-top: 12px;
 }
 
 .donut-container {
     position: relative;
     width: 100%;
-    max-width: 235px;
+    max-width: 196px;
     aspect-ratio: 1;
     display: grid;
     place-items: center;
@@ -157,12 +151,11 @@ const slices = computed(() => {
 
 .donut-segment {
     cursor: pointer;
-    transition: stroke-width 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    transition: stroke-width 0.18s ease, opacity 0.18s ease;
 }
 
 .donut-segment.is-active {
     opacity: 1;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
 }
 
 .donut-segment.is-dimmed {
@@ -178,62 +171,57 @@ const slices = computed(() => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    box-shadow: none;
     pointer-events: none;
-    transition: all 0.25s ease;
     text-align: center;
     padding: 8px;
 }
 
 .center-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: #697489;
+    font-size: 11px;
+    font-weight: 650;
+    color: #6b7280;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     line-height: 1.2;
-    transition: color 0.2s ease;
 }
 
 .center-value {
     font-size: 24px;
-    font-weight: 800;
-    color: #152033;
+    font-weight: 750;
+    color: #111827;
     line-height: 1.2;
     margin-top: 2px;
-    transition: color 0.2s ease, transform 0.2s ease;
+    font-variant-numeric: tabular-nums;
 }
 
 .center-sub {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
-    color: #8751ff;
+    color: #4f46e5;
     margin-top: 2px;
 }
 
 .legend {
     width: 100%;
-    max-width: 320px;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 9px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
-    justify-self: center;
 }
 
 .legend-item {
     display: grid;
-    grid-template-columns: 12px 1fr auto;
+    grid-template-columns: 10px 1fr auto;
     align-items: center;
-    gap: 12px;
-    padding: 7px 12px;
-    border-radius: 9px;
-    color: #697489;
-    font-size: 13.5px;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: #4b5563;
+    font-size: 13px;
     cursor: pointer;
-    transition: background-color 0.2s ease, opacity 0.2s ease;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .legend-item:hover,
@@ -243,45 +231,46 @@ const slices = computed(() => {
 }
 
 .legend-item.is-dimmed {
-    opacity: 0.4;
+    opacity: 0.45;
 }
 
 .legend-name {
-    font-weight: 600;
+    font-weight: 550;
 }
 
 .legend-value {
-    color: #152033;
-    font-size: 13.5px;
-    font-weight: 700;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
 }
 
 .legend-percent {
     font-size: 12px;
     font-weight: 500;
-    color: #94a3b8;
+    color: #6b7280;
     margin-left: 4px;
 }
 
 .legend-total {
     width: 100%;
-    max-width: 320px;
     display: flex;
     justify-content: space-between;
-    padding-top: 14px;
-    border-top: 1px solid #e3e5e9;
-    color: #697489;
-    font-size: 13.5px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+    color: #6b7280;
+    font-size: 13px;
 }
 
 .legend-total strong {
-    color: #152033;
-    font-weight: 700;
+    color: #111827;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
 }
 
 .legend-swatch {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     display: inline-block;
 }
@@ -289,10 +278,6 @@ const slices = computed(() => {
 @media (max-width: 600px) {
     .donut-container {
         max-width: 160px;
-    }
-
-    .legend {
-        width: 100%;
     }
 }
 </style>
