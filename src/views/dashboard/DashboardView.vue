@@ -192,13 +192,27 @@
         <p class="guest-login-description">You’ll get smarter responses and can upload files, images, and more.</p>
 
         <div class="guest-login-providers">
-          <a class="guest-login-provider" :href="`${apiBaseUrl}/developer/auth/google`">
-            <OAuthProviderIcon provider="google" :size="20" />
-            <span>Continue with Google</span>
+          <a
+            class="guest-login-provider"
+            :class="{ 'is-loading': pendingGuestOAuth === 'google' }"
+            :href="`${apiBaseUrl}/developer/auth/google`"
+            :aria-busy="pendingGuestOAuth === 'google' ? 'true' : undefined"
+            @click="handleGuestOAuthClick($event, 'google')"
+          >
+            <span v-if="pendingGuestOAuth === 'google'" class="btn-loading-spinner" aria-hidden="true"></span>
+            <OAuthProviderIcon v-else provider="google" :size="20" />
+            <span>{{ pendingGuestOAuth === 'google' ? 'Connecting to Google…' : 'Continue with Google' }}</span>
           </a>
-          <a class="guest-login-provider" :href="`${apiBaseUrl}/developer/auth/github`">
-            <OAuthProviderIcon provider="github" :size="20" />
-            <span>Continue with GitHub</span>
+          <a
+            class="guest-login-provider"
+            :class="{ 'is-loading': pendingGuestOAuth === 'github' }"
+            :href="`${apiBaseUrl}/developer/auth/github`"
+            :aria-busy="pendingGuestOAuth === 'github' ? 'true' : undefined"
+            @click="handleGuestOAuthClick($event, 'github')"
+          >
+            <span v-if="pendingGuestOAuth === 'github'" class="btn-loading-spinner" aria-hidden="true"></span>
+            <OAuthProviderIcon v-else provider="github" :size="20" />
+            <span>{{ pendingGuestOAuth === 'github' ? 'Connecting to GitHub…' : 'Continue with GitHub' }}</span>
           </a>
         </div>
 
@@ -218,7 +232,10 @@
             placeholder="Email address"
             aria-label="Email address"
           />
-          <button type="submit">Continue</button>
+          <button type="submit" :disabled="emailLoginPending" :aria-busy="emailLoginPending ? 'true' : undefined">
+            <span v-if="emailLoginPending" class="btn-loading-spinner" aria-hidden="true"></span>
+            <span>{{ emailLoginPending ? 'Continuing…' : 'Continue' }}</span>
+          </button>
         </form>
       </div>
     </dialog>
@@ -718,6 +735,8 @@ const guestSearchQuery = ref('')
 const guestChatInput = ref('')
 const guestActiveMode = ref('chat')
 const emailLoginValue = ref('')
+const pendingGuestOAuth = ref('')
+const emailLoginPending = ref(false)
 
 const PENDING_GUEST_PROMPT_KEY = 'kairo_pending_guest_prompt'
 
@@ -823,9 +842,24 @@ const closeTopLayerDialog = async (dialog) => {
   if (dialog.open) dialog.close()
 }
 
+const resetGuestAuthLoading = () => {
+  pendingGuestOAuth.value = ''
+  emailLoginPending.value = false
+}
+
+const handleGuestOAuthClick = (event, provider) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  if (pendingGuestOAuth.value || emailLoginPending.value) {
+    event.preventDefault()
+    return
+  }
+  pendingGuestOAuth.value = provider
+}
+
 const openLoginModal = () => {
   const dialog = loginDialogRef.value
   if (!dialog) return
+  resetGuestAuthLoading()
   dialog.removeAttribute('data-closing')
   if (!dialog.open) dialog.showModal()
 }
@@ -864,11 +898,16 @@ const handleLoginDialogPointerUp = (event) => {
   loginDialogPressedOutside = false
 }
 
-const continueWithEmail = () => {
+const continueWithEmail = async () => {
   const email = emailLoginValue.value.trim()
-  if (!email) return
-  if (loginDialogRef.value?.open) loginDialogRef.value.close()
-  router.push({ name: 'login', query: { redirect: '/chat', email } })
+  if (!email || emailLoginPending.value) return
+  emailLoginPending.value = true
+  try {
+    await router.push({ name: 'login', query: { redirect: '/chat', email } })
+    if (loginDialogRef.value?.open) loginDialogRef.value.close()
+  } finally {
+    emailLoginPending.value = false
+  }
 }
 
 const openWorkflowDestination = (runId) => {
@@ -2770,6 +2809,7 @@ onMounted(() => {
   restorePendingGuestPrompt()
   window.addEventListener('workflow-runs-updated', onWorkflowRunsUpdated)
   window.addEventListener('keydown', handleGuestSearchShortcut)
+  window.addEventListener('pageshow', resetGuestAuthLoading)
   currentTime.value = new Date()
   timeInterval = window.setInterval(() => {
     currentTime.value = new Date()
@@ -2798,6 +2838,7 @@ onUnmounted(() => {
   }
   window.removeEventListener('workflow-runs-updated', onWorkflowRunsUpdated)
   window.removeEventListener('keydown', handleGuestSearchShortcut)
+  window.removeEventListener('pageshow', resetGuestAuthLoading)
   if (timeInterval) {
     window.clearInterval(timeInterval)
     timeInterval = null
@@ -3309,6 +3350,11 @@ onUnmounted(() => {
   background: #f8fafc;
 }
 
+.guest-login-provider.is-loading {
+  cursor: wait;
+  opacity: 0.85;
+}
+
 .guest-login-provider:focus-visible,
 .guest-email-login button:focus-visible {
   outline: 2px solid #2563eb;
@@ -3357,16 +3403,22 @@ onUnmounted(() => {
 }
 
 .guest-email-login button {
+  gap: 8px;
   border-color: #111827;
   color: #ffffff;
   background: #111827;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
-.guest-email-login button:hover {
+.guest-email-login button:hover:not(:disabled) {
   background: #27272a;
+}
+
+.guest-email-login button:disabled {
+  cursor: wait;
+  opacity: 0.82;
 }
 
 @media (max-width: 960px) {
