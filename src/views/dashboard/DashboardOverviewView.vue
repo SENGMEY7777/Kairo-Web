@@ -87,7 +87,10 @@
                 </div>
               </div>
 
-              <div class="table-container">
+              <div
+                class="table-container"
+                :class="{ 'is-fill-body': activityRows.length === 0 || (activityRows.length >= 4 && activityRows.length <= 10) }"
+              >
                 <BaseTable
                   caption="Recent autonomous execution activity"
                   :columns="activityColumns"
@@ -452,7 +455,7 @@ const normalizeDisplayStatus = (status = '') => {
 }
 
 const activityRows = computed(() => {
-  return (periodRuns.value || []).slice(0, 8).map((run) => {
+  return (periodRuns.value || []).slice(0, 12).map((run) => {
     const runId = getWorkflowRunId(run) || run.id
     const rawDate = run.created_at || run.started_at || run.createdAt
     const timeStr = rawDate ? new Date(rawDate).toLocaleString('en-US', {
@@ -647,6 +650,67 @@ function handleResetDate() {
   height: 100%;
 }
 
+.card-recent-activities {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-container :deep(.table-wrapper) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  max-height: 410px;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.table-container :deep(.base-table) {
+  min-width: 0;
+  width: 100%;
+}
+
+.table-container.is-fill-body :deep(.base-table) {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.table-container :deep(.base-table thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.table-container :deep(.base-table th),
+.table-container :deep(.base-table td) {
+  padding: 12px 10px;
+}
+
+.table-container :deep(.base-table th:first-child),
+.table-container :deep(.base-table td:first-child) {
+  width: 100%;
+  max-width: 0;
+  padding-left: 16px;
+}
+
+.table-container :deep(.base-table th:not(:first-child)),
+.table-container :deep(.base-table td:not(:first-child)) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.table-container :deep(.base-table th:last-child),
+.table-container :deep(.base-table td:last-child) {
+  padding-right: 16px;
+}
+
 .header-titles {
   display: flex;
   align-items: flex-start;
@@ -682,7 +746,8 @@ function handleResetDate() {
   font-size: 13.5px;
   text-decoration: none;
   display: block;
-  max-width: 300px;
+  width: 100%;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -829,10 +894,27 @@ function handleResetDate() {
   margin-bottom: 8px;
 }
 
-@media (max-width: 1080px) {
-  .dashboard-grid,
+@media (max-width: 1120px) {
   .dashboard-bottom-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1080px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .table-container :deep(.base-table) {
+    min-width: 540px;
+  }
+
+  .table-container :deep(.base-table th:first-child),
+  .table-container :deep(.base-table td:first-child) {
+    width: auto;
+    max-width: 240px;
   }
 }
 
