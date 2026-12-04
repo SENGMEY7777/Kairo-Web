@@ -1,17 +1,17 @@
 <template>
   <DashboardLayout :recent-items="runs">
-    <!-- 1. ADMIN DASHBOARD (OmniNotify Real-Time Notification & Performance Style) -->
-    <div v-if="isAdmin" class="admin-dashboard">
-      <header class="page-heading">
+    <!-- 1. ADMIN DASHBOARD -->
+    <section v-if="isAdmin" class="section-page admin-dashboard">
+      <header class="section-head overview-head">
         <div>
           <div class="eyebrow">Overview</div>
           <h1>Dashboard Overview</h1>
           <p class="intro">Monitor autonomous tasks, execution performance, and your agent workspace.</p>
         </div>
         <div class="head-actions">
-          <div class="live-pill" title="Real-time WebSocket &amp; background polling active">
-            <span class="live-pulse"></span>
-            <span>Live Data</span>
+          <div class="live-pill" title="Real-time WebSocket and background polling active">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Live</span>
           </div>
           <button class="secondary-btn" type="button" :disabled="isRefreshing" :aria-busy="isRefreshing ? 'true' : undefined" @click="manualRefresh">
             <span v-if="isRefreshing" class="btn-loading-spinner" aria-hidden="true"></span>
@@ -23,17 +23,17 @@
 
       <p v-if="errorMessage" class="alert alert-danger">{{ errorMessage }}</p>
 
-      <!-- Top Stats Cards (BaseStateCard) -->
+      <!-- Top Stats Cards -->
       <BaseStateCard :stats="stats" />
 
-      <!-- Performance Grid: SVG Wave Performance Chart (col-8) + Calendar (col-4) -->
+      <!-- Performance Grid: Chart + Calendar -->
       <section class="dashboard-grid">
         <article class="panel delivery-panel">
           <div class="panel-heading">
             <div>
               <h2>Execution performance</h2>
               <p v-if="isDateFiltered">Filtered for week of <strong>{{ filterDateLabel }}</strong></p>
-              <p v-else>Task execution delivery over the last {{ days }} days</p>
+              <p v-else>Workflow completion rate and volume over the last {{ days }} days</p>
             </div>
             <div class="period-filter-controls">
               <button
@@ -60,6 +60,7 @@
             :activity="activityData"
             :selected-date="selectedCalendarDate"
             :is-date-filtered="isDateFiltered"
+            :days="days"
           />
         </article>
 
@@ -71,18 +72,18 @@
         />
       </section>
 
-      <!-- Bottom Grid: Recent Activities Table (col-8) + Execution Channels Donut (col-4) -->
+      <!-- Bottom Grid: Recent Activities Table + Execution Channels Donut -->
       <div class="recent-activities-container">
         <div class="dashboard-bottom-grid">
           <div class="recent-activities-col">
             <div class="card card-recent-activities">
               <div class="header-titles">
                 <div class="desc">
-                  <h4 class="header-title">Recent Activities</h4>
+                  <h2 class="header-title">Recent Activities</h2>
                   <span class="sub-header-title">Latest autonomous execution records</span>
                 </div>
                 <div class="btn-see-more">
-                  <RouterLink class="btn see-more-btn" to="/workflows">See more</RouterLink>
+                  <RouterLink class="see-more-btn" to="/workflows">See more</RouterLink>
                 </div>
               </div>
 
@@ -127,7 +128,7 @@
           <div class="channels-col">
             <div class="card card-channels">
               <div class="delivery-channel">
-                <h3 class="delivery-title">Execution Channels</h3>
+                <h2 class="delivery-title">Execution Channels</h2>
                 <span class="delivery-subtitle">Tools and runtime distribution</span>
               </div>
               <DeliveryChannelChart :channels="channels" />
@@ -135,9 +136,9 @@
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- 2. DEVELOPER DASHBOARD (Classic Kairo Style) -->
+    <!-- 2. DEVELOPER DASHBOARD -->
     <section v-else class="section-page">
       <div class="section-head">
         <div>
@@ -146,9 +147,9 @@
           <p>Overall system performance, active autonomous tasks, and operational costs.</p>
         </div>
         <div class="head-actions">
-          <div class="live-pill" title="Real-time WebSocket &amp; background polling active">
-            <span class="live-pulse"></span>
-            <span>Live Data</span>
+          <div class="live-pill" title="Real-time WebSocket and background polling active">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Live</span>
           </div>
           <button class="secondary-btn" type="button" :disabled="isRefreshing" :aria-busy="isRefreshing ? 'true' : undefined" @click="manualRefresh">
             <span v-if="isRefreshing" class="btn-loading-spinner" aria-hidden="true"></span>
@@ -213,56 +214,104 @@ const filterDateLabel = ref('')
 
 const formatNumber = (value) => Number(value || 0).toLocaleString()
 
+// Filter runs by selected window or calendar week
+const periodRuns = computed(() => {
+  const list = runs.value || []
+  if (isDateFiltered.value && selectedCalendarDate.value) {
+    const anchor = new Date(selectedCalendarDate.value)
+    anchor.setHours(0, 0, 0, 0)
+    const offset = (anchor.getDay() + 6) % 7
+    const monday = new Date(anchor)
+    monday.setDate(anchor.getDate() - offset)
+    const sunday = new Date(monday)
+    sunday.setDate(monday.getDate() + 6)
+    sunday.setHours(23, 59, 59, 999)
+
+    return list.filter((run) => {
+      const rawDate = run.created_at || run.started_at || run.createdAt
+      if (!rawDate) return false
+      const d = new Date(rawDate)
+      return !isNaN(d.getTime()) && d >= monday && d <= sunday
+    })
+  }
+
+  const windowEnd = new Date()
+  windowEnd.setHours(23, 59, 59, 999)
+  const windowStart = new Date()
+  windowStart.setHours(0, 0, 0, 0)
+  windowStart.setDate(windowStart.getDate() - (Math.max(1, Number(days.value) || 7) - 1))
+
+  return list.filter((run) => {
+    const rawDate = run.created_at || run.started_at || run.createdAt
+    if (!rawDate) return true
+    const d = new Date(rawDate)
+    return isNaN(d.getTime()) || (d >= windowStart && d <= windowEnd)
+  })
+})
+
+const periodLabel = computed(() => {
+  if (isDateFiltered.value && filterDateLabel.value) {
+    return `Week of ${filterDateLabel.value}`
+  }
+  return `Last ${days.value} days`
+})
+
 // Admin Top 4 Stat Cards
 const stats = computed(() => {
-  const totalRuns = metrics.value?.totalRuns || 0
-  const completed = metrics.value?.completed || 0
-  const failed = metrics.value?.failed || 0
-  const activeTasks = metrics.value?.activeTasks || 0
-  const successRate = metrics.value?.successRate || 100
+  const list = periodRuns.value
+  const totalRuns = list.length
+  const completed = list.filter((run) => ['COMPLETED', 'SUCCESS'].includes(String(run.status || '').toUpperCase())).length
+  const failed = list.filter((run) => ['FAILED', 'CANCELLED'].includes(String(run.status || '').toUpperCase())).length
+  const activeTasks = list.filter((run) => ['RUNNING', 'PENDING', 'AWAITING_APPROVAL', 'QUEUED'].includes(String(run.status || '').toUpperCase())).length
+  const completionRate = totalRuns > 0 ? ((completed / totalRuns) * 100).toFixed(1) : '0.0'
+  const failureRate = totalRuns > 0 ? ((failed / totalRuns) * 100).toFixed(1) : '0.0'
+  const pendingApprovals = metrics.value?.pendingApprovals || 0
 
   return [
     {
       label: 'Total workflows',
       value: formatNumber(totalRuns),
-      change: 'Selected period',
+      change: periodLabel.value,
       changeTone: 'neutral',
+      subtitle: 'All runs',
       icon: 'arrow',
       tone: 'purple',
     },
     {
-      label: 'Delivered successfully',
+      label: 'Completed',
       value: formatNumber(completed),
-      change: `${successRate}% of total`,
-      changeTone: 'positive',
+      change: `${completionRate}%`,
+      changeTone: completed > 0 ? 'positive' : 'neutral',
+      subtitle: 'Success rate',
       icon: 'check',
       tone: 'green',
     },
     {
-      label: 'Active tasks & agents',
+      label: 'Active tasks',
       value: formatNumber(activeTasks),
-      change: 'In flight',
+      change: pendingApprovals > 0 ? `${pendingApprovals} awaiting approval` : 'In progress',
       changeTone: 'neutral',
+      subtitle: 'Running or queued',
       icon: 'users',
       tone: 'blue',
     },
     {
-      label: 'Failed deliveries',
+      label: 'Failed runs',
       value: formatNumber(failed),
-      change: totalRuns > 0 ? `${((failed / totalRuns) * 100).toFixed(1)}% of total` : '0.0%',
-      changeTone: 'negative',
+      change: `${failureRate}%`,
+      changeTone: failed > 0 ? 'negative' : 'neutral',
+      subtitle: 'Failure rate',
       icon: 'alert',
       tone: 'red',
     },
   ]
 })
 
-// Performance Activity Data (grouped by day for DeliveryPerformanceImage SVG chart)
+// Performance Activity Data (grouped by day across runs for DeliveryPerformanceImage)
 const activityData = computed(() => {
   const dailyMap = new Map()
 
-  const list = runs.value || []
-  list.forEach((run) => {
+  ;(runs.value || []).forEach((run) => {
     const rawDate = run.created_at || run.started_at || run.createdAt
     if (!rawDate) return
     const d = new Date(rawDate)
@@ -293,23 +342,12 @@ const activityData = computed(() => {
     }
   })
 
-  // Ensure current week days have at least a baseline so SVG line connects cleanly
-  const now = new Date()
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now)
-    d.setDate(d.getDate() - i)
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    if (!dailyMap.has(key)) {
-      dailyMap.set(key, { date: key, total: 0, delivered: 0, pending: 0, failed: 0 })
-    }
-  }
-
   return Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date))
 })
 
 // Channel / Tool Distribution for Donut Chart
 const channels = computed(() => {
-  const list = runs.value || []
+  const list = periodRuns.value
   const counts = {
     terminal: 0,
     file_manager: 0,
@@ -342,7 +380,7 @@ const channels = computed(() => {
       value: counts.terminal,
       percentage: Math.round((counts.terminal / total) * 100),
       tone: 'terminal',
-      color: '#8751ff',
+      color: '#4f46e5',
     },
     {
       name: 'FILE SYSTEM',
@@ -350,7 +388,7 @@ const channels = computed(() => {
       value: counts.file_manager,
       percentage: Math.round((counts.file_manager / total) * 100),
       tone: 'file',
-      color: '#54249b',
+      color: '#0ea5e9',
     },
     {
       name: 'API / HTTP',
@@ -358,7 +396,7 @@ const channels = computed(() => {
       value: counts.http_requester,
       percentage: Math.round((counts.http_requester / total) * 100),
       tone: 'http',
-      color: '#351276',
+      color: '#10b981',
     },
     {
       name: 'DATABASE',
@@ -366,7 +404,7 @@ const channels = computed(() => {
       value: counts.database,
       percentage: Math.round((counts.database / total) * 100),
       tone: 'database',
-      color: '#c1b2fa',
+      color: '#f59e0b',
     },
     {
       name: 'AUTONOMOUS',
@@ -374,7 +412,7 @@ const channels = computed(() => {
       value: counts.autonomous,
       percentage: Math.round((counts.autonomous / total) * 100),
       tone: 'in-app',
-      color: '#a58bef',
+      color: '#64748b',
     },
   ]
 })
@@ -406,15 +444,15 @@ const inferPriority = (run) => {
 
 const normalizeDisplayStatus = (status = '') => {
   const s = String(status).toUpperCase()
-  if (['COMPLETED', 'SUCCESS'].includes(s)) return 'DELIVERED'
+  if (['COMPLETED', 'SUCCESS'].includes(s)) return 'COMPLETED'
   if (['FAILED', 'CANCELLED'].includes(s)) return 'FAILED'
-  if (['RUNNING'].includes(s)) return 'PENDING'
-  if (['AWAITING_APPROVAL', 'WAITING_APPROVAL'].includes(s)) return 'QUEUED'
+  if (['RUNNING'].includes(s)) return 'RUNNING'
+  if (['AWAITING_APPROVAL', 'WAITING_APPROVAL'].includes(s)) return 'PENDING'
   return s || 'PENDING'
 }
 
 const activityRows = computed(() => {
-  return (runs.value || []).slice(0, 8).map((run) => {
+  return (periodRuns.value || []).slice(0, 8).map((run) => {
     const runId = getWorkflowRunId(run) || run.id
     const rawDate = run.created_at || run.started_at || run.createdAt
     const timeStr = rawDate ? new Date(rawDate).toLocaleString('en-US', {
@@ -453,98 +491,39 @@ function handleResetDate() {
 </script>
 
 <style scoped>
-/* Common Header Elements */
-.page-heading,
-.section-head {
-  display: flex;
+/* Header & Shared Status Controls */
+.overview-head {
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 8px;
-}
-
-.eyebrow {
-  margin-bottom: 6px;
-  color: #8751ff;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-h1 {
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: #111827;
-  letter-spacing: -0.02em;
-}
-
-.intro,
-.section-head p {
-  margin-top: 8px;
-  color: #697489;
-  font-size: 15px;
+  margin-bottom: 0;
 }
 
 .head-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .live-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 12px;
   font-weight: 600;
-  color: #15803d;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  padding: 5px 12px;
-  border-radius: 999px;
   user-select: none;
 }
 
-.live-pulse {
-  width: 6px;
-  height: 6px;
+.live-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #16a34a;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
-  animation: pulse-dot 2s infinite ease-in-out;
-}
-
-@keyframes pulse-dot {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.4;
-    transform: scale(0.85);
-  }
-}
-
-.secondary-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.secondary-btn:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: #10b981;
 }
 
 .alert-danger,
@@ -554,59 +533,60 @@ h1 {
   background: #fef2f2;
   color: #b91c1c;
   border: 1px solid #fecaca;
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 13.5px;
 }
 
 /* ========================================================
-   ADMIN DASHBOARD STYLES (OmniNotify style)
+   ADMIN DASHBOARD STYLES
 ======================================================== */
 .admin-dashboard {
-  color: #152033;
-  width: 100%;
+  max-width: 1280px;
+  color: #111827;
 }
 
-.dashboard-grid {
-  display: flex;
-  flex-wrap: wrap;
+.dashboard-grid,
+.dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(290px, 1fr);
   gap: 18px;
-  margin-top: 20px;
+  align-items: stretch;
+  margin-top: 18px;
 }
 
-.dashboard-grid .delivery-panel {
-  flex: 0 0 calc(66.666667% - 9px);
-  min-width: 0;
-  border: 1px solid #e3e5e9;
-  border-radius: 14px;
-  background: #fff;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.dashboard-grid .card-panel-col {
-  flex: 0 0 calc(33.333333% - 9px);
-  min-width: 0;
+.delivery-panel,
+.card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .panel-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 8px;
+  gap: 16px;
 }
 
-.panel-heading h2 {
-  font-size: 20px;
-  font-weight: 700;
-  color: #152033;
+.panel-heading h2,
+.header-title,
+.delivery-title {
   margin: 0;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
-.panel-heading p {
-  margin-top: 4px;
-  color: #697489;
-  font-size: 14px;
+.panel-heading p,
+.sub-header-title,
+.delivery-subtitle {
+  display: block;
+  margin: 3px 0 0;
+  color: #6b7280;
+  font-size: 13px;
 }
 
 .period-filter-controls {
@@ -617,108 +597,89 @@ h1 {
 }
 
 .clear-filter-btn {
-  padding: 7px 12px;
-  border-radius: 7px;
-  border: 1px solid #ddd6fe;
-  background: #f5f3ff;
-  color: #8751ff;
-  font-size: 13px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .clear-filter-btn:hover {
-  background: #ede9fe;
-  color: #7c3aed;
+  background: #e0e7ff;
+  color: #4338ca;
 }
 
 .period-button {
-  padding: 7px 12px;
-  border: 1px solid #e3e5e9;
-  border-radius: 7px;
-  color: #697489;
-  background: #fff;
-  font-size: 13px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  color: #374151;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.period-button:hover,
+.period-button:focus-visible {
+  border-color: #cbd5e1;
 }
 
 .recent-activities-container {
-  margin-top: 20px;
+  margin-top: 0;
 }
 
-.dashboard-bottom-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-.recent-activities-col {
-  flex: 0 0 calc(66.666667% - 9px);
-  min-width: 0;
-}
-
+.recent-activities-col,
 .channels-col {
-  flex: 0 0 calc(33.333333% - 9px);
   min-width: 0;
 }
 
-.card {
-  border: 1px solid #e3e5e9;
-  border-radius: 14px;
-  background: #fff;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.card-recent-activities {
-  border-radius: 14px;
+.card-recent-activities,
+.card-channels {
+  height: 100%;
 }
 
 .header-titles {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-.header-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #152033;
-  margin: 0;
-}
-
-.sub-header-title {
-  font-size: 14px;
-  color: #697489;
-  display: block;
-  margin-top: 4px;
-}
-
 .see-more-btn {
-  background-color: #fff;
-  color: #111827;
-  border: 1px solid #e3e5e9;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: none;
-  display: inline-block;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .see-more-btn:hover {
-  background: #f8fafc;
+  background: #f9fafb;
   border-color: #cbd5e1;
+  color: #111827;
 }
 
 .event-title-link {
   font-weight: 600;
-  color: #152033;
-  font-size: 14px;
+  color: #111827;
+  font-size: 13.5px;
   text-decoration: none;
   display: block;
   max-width: 300px;
@@ -729,68 +690,68 @@ h1 {
 }
 
 .event-title-link:hover {
-  color: #8751ff;
+  color: #4f46e5;
   text-decoration: underline;
 }
 
 .timestamp-text {
-  font-size: 13px;
-  color: #697489;
+  font-size: 12.5px;
+  color: #6b7280;
   white-space: nowrap;
 }
 
 .channel-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: 0.03em;
   background: #f1f5f9;
   color: #475569;
 }
 
 .channel-badge.terminal {
-  color: #0284c7;
-  background: #e0f2fe;
+  color: #4338ca;
+  background: #eef2ff;
 }
 
 .channel-badge.file_system {
-  color: #7c3aed;
-  background: #f3e8ff;
+  color: #0369a1;
+  background: #e0f2fe;
 }
 
 .channel-badge.http {
-  color: #4338ca;
-  background: #e0e7ff;
+  color: #047857;
+  background: #ecfdf5;
 }
 
 .channel-badge.database {
-  color: #d97706;
+  color: #b45309;
   background: #fef3c7;
 }
 
 .channel-badge.in_app {
-  color: #0d9488;
-  background: #ccfbf1;
+  color: #334155;
+  background: #f1f5f9;
 }
 
 .priority-badge {
   display: inline-flex;
   align-items: center;
   min-height: 22px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
 .priority-badge.normal {
   color: #475569;
-  background: #f1f5f9;
+  background: #f8fafc;
   border: 1px solid #e2e8f0;
 }
 
@@ -814,11 +775,11 @@ h1 {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  transition: transform 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
 .status-badge-btn:hover {
-  transform: scale(1.05);
+  opacity: 0.82;
 }
 
 .status-badge {
@@ -829,7 +790,7 @@ h1 {
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -868,29 +829,16 @@ h1 {
   margin-bottom: 8px;
 }
 
-.delivery-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #152033;
-  margin: 0;
-}
-
-.delivery-subtitle {
-  font-size: 14px;
-  color: #697489;
-  display: block;
-  margin-top: 4px;
-}
-
-@media (max-width: 1024px) {
-  .dashboard-grid .delivery-panel,
-  .dashboard-grid .card-panel-col,
-  .recent-activities-col,
-  .channels-col {
-    flex: 0 0 100%;
+@media (max-width: 1080px) {
+  .dashboard-grid,
+  .dashboard-bottom-grid {
+    grid-template-columns: 1fr;
   }
+}
 
-  .page-heading {
+@media (max-width: 720px) {
+  .overview-head,
+  .panel-heading {
     flex-direction: column;
     align-items: flex-start;
   }
