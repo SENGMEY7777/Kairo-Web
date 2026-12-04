@@ -52,9 +52,10 @@
             :class="{ 'is-pending': decisionPending }"
             type="button"
             :disabled="decisionPending"
+            :aria-busy="decisionPending ? 'true' : undefined"
             @click="$emit('submit')"
           >
-            <IconLoader2 v-if="decisionPending" :size="14" class="spin-icon" />
+            <span v-if="decisionPending" class="btn-loading-spinner" aria-hidden="true"></span>
             <span>{{ decisionPending ? 'Submitting…' : 'Submit' }}</span>
             <IconCornerDownLeft v-if="!decisionPending" :size="13" />
           </button>
