@@ -1,7 +1,13 @@
 <template>
-  <button :type="type" class="base-btn" :class="[`btn-${variant}`, `btn-${size}`, { 'is-loading': loading }]"
-    :disabled="disabled || loading" @click="$emit('click', $event)">
-    <IconClock v-if="loading" :size="iconSize" class="btn-spinner" />
+  <button
+    :type="type"
+    class="base-btn"
+    :class="[`btn-${variant}`, `btn-${size}`, { 'is-loading': loading }]"
+    :disabled="disabled || loading"
+    :aria-busy="loading ? 'true' : undefined"
+    @click="$emit('click', $event)"
+  >
+    <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
     <component :is="resolvedIcon" v-else-if="resolvedIcon" :size="iconSize" />
     <slot />
   </button>
@@ -138,15 +144,5 @@ const resolvedIcon = computed(() => {
   border-color: #c7d2fe;
   color: #4f46e5;
   background: #f5f7ff;
-}
-
-.btn-spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  100% {
-    transform: rotate(360deg);
-  }
 }
 </style>
