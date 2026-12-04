@@ -7,8 +7,10 @@
           <h1>Everything you’ve run.</h1>
           <p>Follow each goal from its first prompt to the last task log.</p>
         </div>
-        <button class="secondary-btn" type="button" @click="load">
-          <IconClock :size="14" /> Refresh
+        <button class="secondary-btn" type="button" :disabled="loading" :aria-busy="loading ? 'true' : undefined" @click="load">
+          <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
+          <IconRefresh v-else :size="14" />
+          <span>{{ loading ? 'Refreshing…' : 'Refresh' }}</span>
         </button>
       </div>
 
@@ -114,7 +116,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import {
-  IconClock,
+  IconRefresh,
   IconArrowRight,
   IconChevronLeft,
   IconChevronRight,
