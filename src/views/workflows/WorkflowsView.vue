@@ -7,8 +7,10 @@
           <h1>Workflows (DAG)</h1>
           <p>Multi-step autonomous DAG task planner, dependency resolution, and execution visualizer.</p>
         </div>
-        <button class="secondary-btn" type="button" @click="load">
-          <IconClock :size="14" /> Refresh
+        <button class="secondary-btn" type="button" :disabled="loading" :aria-busy="loading ? 'true' : undefined" @click="load">
+          <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
+          <IconRefresh v-else :size="14" />
+          <span>{{ loading ? 'Refreshing…' : 'Refresh' }}</span>
         </button>
       </div>
 
@@ -46,8 +48,10 @@
               class="primary-btn launch-btn"
               type="submit"
               :disabled="!goalPrompt.trim() || launching"
+              :aria-busy="launching ? 'true' : undefined"
             >
-              <component :is="launching ? IconClock : IconPlayerPlay" :size="14" />
+              <span v-if="launching" class="btn-loading-spinner" aria-hidden="true"></span>
+              <IconPlayerPlay v-else :size="14" />
               <span>{{ launching ? 'Planning DAG…' : 'Execute DAG' }}</span>
             </button>
             <button
@@ -118,7 +122,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
-import { IconClock, IconGitFork, IconPlayerPlay, IconArrowRight } from '@tabler/icons-vue'
+import { IconGitFork, IconPlayerPlay, IconArrowRight, IconRefresh } from '@tabler/icons-vue'
 import StatusPill from '@/components/common/StatusPill.vue'
 import { api, ApiError } from '@/services/api'
 import { formatDate, formatTokens } from '@/utils/formatters'
