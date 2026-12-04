@@ -47,7 +47,7 @@
           :aria-busy="loading ? 'true' : undefined"
           @click="handleConfirmClick"
         >
-          <span v-if="loading" class="confirm-dialog-spinner" aria-hidden="true"></span>
+          <span v-if="loading" class="btn-loading-spinner btn-loading-spinner--md" aria-hidden="true"></span>
           <span>{{ loading ? (loadingLabel || confirmLabel) : confirmLabel }}</span>
         </button>
       </form>
@@ -382,28 +382,6 @@ watch(
 .confirm-dialog-confirm:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.24);
-}
-
-.confirm-dialog-spinner {
-  width: 15px;
-  height: 15px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #ffffff;
-  border-radius: 50%;
-  flex-shrink: 0;
-  animation: confirm-dialog-spin 0.65s linear infinite;
-}
-
-@keyframes confirm-dialog-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .confirm-dialog-spinner {
-    animation-duration: 1.4s;
-  }
 }
 </style>
 
