@@ -219,16 +219,26 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  const logout = async () => {
-    try {
-      if (isAuthenticated.value) {
-        if (isPrivileged.value) await api.adminLogout()
-        else await api.developerLogout()
+  const logout = async ({ minDurationMs = 0 } = {}) => {
+    const remoteLogout = (async () => {
+      try {
+        if (isAuthenticated.value) {
+          if (isPrivileged.value) await api.adminLogout()
+          else await api.developerLogout()
+        }
+      } catch (error) {
+        // A failed remote logout must not keep the user signed in locally or
+        // turn the sign-out button into an unhandled promise rejection.
+        console.warn('Remote logout failed; clearing the local session.', error)
       }
-    } catch (error) {
-      // A failed remote logout must not keep the user signed in locally or
-      // turn the sign-out button into an unhandled promise rejection.
-      console.warn('Remote logout failed; clearing the local session.', error)
+    })()
+
+    const tasks = minDurationMs > 0
+      ? [remoteLogout, new Promise((resolve) => window.setTimeout(resolve, minDurationMs))]
+      : [remoteLogout]
+
+    try {
+      await Promise.all(tasks)
     } finally {
       clearSession()
     }
