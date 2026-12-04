@@ -31,8 +31,10 @@
               30d
             </button>
           </div>
-          <button class="secondary-btn" type="button" @click="loadData">
-            <IconClock :size="14" /> Refresh
+          <button class="secondary-btn" type="button" :disabled="loading" :aria-busy="loading ? 'true' : undefined" @click="loadData">
+            <span v-if="loading" class="btn-loading-spinner" aria-hidden="true"></span>
+            <IconRefresh v-else :size="14" />
+            <span>{{ loading ? 'Refreshing…' : 'Refresh' }}</span>
           </button>
         </div>
       </div>
@@ -141,7 +143,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
-import { IconClock } from '@tabler/icons-vue'
+import { IconRefresh } from '@tabler/icons-vue'
 import { api, ApiError } from '@/services/api'
 import { formatCost, formatDate, formatTokens } from '@/utils/formatters'
 import { getWorkflowRunId } from '@/utils/workflow'
