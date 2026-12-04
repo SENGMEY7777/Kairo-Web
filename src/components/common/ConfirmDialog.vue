@@ -1,114 +1,258 @@
 <template>
-  <Teleport to="body">
-    <Transition name="confirm-dialog">
-      <div
-        v-if="open"
-        class="confirm-dialog-backdrop"
-        role="presentation"
-        @click.self="$emit('cancel')"
+  <dialog
+    ref="dialogRef"
+    class="confirm-dialog"
+    :closedby="loading ? 'none' : 'any'"
+    :aria-labelledby="titleId"
+    :aria-describedby="messageId"
+    @close="handleDialogClose"
+    @cancel="handleDialogCancel"
+    @pointerdown="handlePointerDown"
+    @pointerup="handlePointerUp"
+  >
+    <div class="confirm-dialog-card">
+      <button
+        class="confirm-dialog-close"
+        type="button"
+        aria-label="Close"
+        :disabled="loading"
+        @click="closeDialog('cancel')"
       >
-        <section
-          class="confirm-dialog-card"
-          role="dialog"
-          aria-modal="true"
-          :aria-labelledby="titleId"
-          :aria-describedby="messageId"
-        >
-          <div class="confirm-dialog-icon" aria-hidden="true">
-            <IconTrash :size="20" />
-          </div>
-          <div class="confirm-dialog-content">
-            <h2 :id="titleId">{{ title }}</h2>
-            <p :id="messageId">{{ message }}</p>
-          </div>
-          <button class="confirm-dialog-close" type="button" aria-label="Close" @click="$emit('cancel')">
-            <IconX :size="17" />
-          </button>
-          <div class="confirm-dialog-actions">
-            <button class="confirm-dialog-cancel" type="button" @click="$emit('cancel')">
-              {{ cancelLabel }}
-            </button>
-            <button class="confirm-dialog-confirm" type="button" @click="$emit('confirm')">
-              <IconTrash :size="15" />
-              {{ confirmLabel }}
-            </button>
-          </div>
-        </section>
+        <IconX :size="17" stroke-width="2" />
+      </button>
+
+      <div class="confirm-dialog-icon" aria-hidden="true">
+        <IconLogout v-if="variant === 'logout'" :size="22" stroke-width="1.9" />
+        <IconTrash v-else :size="22" stroke-width="1.9" />
       </div>
-    </Transition>
-  </Teleport>
+
+      <h1 :id="titleId" class="confirm-dialog-title">{{ title }}</h1>
+      <p :id="messageId" class="confirm-dialog-message">{{ message }}</p>
+
+      <form method="dialog" class="confirm-dialog-actions" @submit="handleFormSubmit">
+        <button
+          class="confirm-dialog-cancel"
+          type="submit"
+          value="cancel"
+          :disabled="loading"
+          autofocus
+        >
+          {{ cancelLabel }}
+        </button>
+        <button
+          class="confirm-dialog-confirm"
+          :type="closeOnConfirm ? 'submit' : 'button'"
+          value="confirm"
+          :disabled="loading"
+          :aria-busy="loading ? 'true' : undefined"
+          @click="handleConfirmClick"
+        >
+          <span v-if="loading" class="confirm-dialog-spinner" aria-hidden="true"></span>
+          <span>{{ loading ? (loadingLabel || confirmLabel) : confirmLabel }}</span>
+        </button>
+      </form>
+    </div>
+  </dialog>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { IconTrash, IconX } from '@tabler/icons-vue'
+import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { IconLogout, IconTrash, IconX } from '@tabler/icons-vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: 'Delete project?' },
   message: { type: String, default: 'This action cannot be undone.' },
   confirmLabel: { type: String, default: 'Delete Project' },
+  loadingLabel: { type: String, default: '' },
   cancelLabel: { type: String, default: 'Cancel' },
+  variant: { type: String, default: 'danger' },
+  loading: { type: Boolean, default: false },
+  closeOnConfirm: { type: Boolean, default: true },
 })
 
-defineEmits(['confirm', 'cancel'])
+const emit = defineEmits(['confirm', 'cancel'])
 
-const titleId = computed(() => `confirm-dialog-title-${props.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)
-const messageId = computed(() => `${titleId.value}-message`)
+const dialogRef = ref(null)
+const baseId = useId()
+const titleId = `${baseId}-title`
+const messageId = `${baseId}-message`
+
+let supportsDisplayTransition
+let pressedOutside = false
+let pendingReturnValue = ''
+
+const canTransitionDisplay = () => {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition
+  if (typeof window === 'undefined' || !window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false
+  }
+  const probe = document.createElement('div')
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
+  document.body.appendChild(probe)
+  window.getComputedStyle(probe).display
+  probe.style.display = 'none'
+  supportsDisplayTransition = window.getComputedStyle(probe).display === 'block'
+  probe.remove()
+  return supportsDisplayTransition
+}
+
+const supportsTopLayerExit = () => (
+  typeof window !== 'undefined'
+  && Boolean(window.CSS?.supports?.('overlay', 'auto'))
+  && canTransitionDisplay()
+)
+
+const isPointerOutsideDialog = (event, dialog) => {
+  const rect = dialog.getBoundingClientRect()
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+}
+
+const openDialog = () => {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  dialog.removeAttribute('data-closing')
+  pendingReturnValue = ''
+  pressedOutside = false
+  if (!dialog.open) dialog.showModal()
+}
+
+const closeDialog = async (returnValue = '') => {
+  const dialog = dialogRef.value
+  if (!dialog?.open) return
+  if (!supportsTopLayerExit()) {
+    if (dialog.hasAttribute('data-closing')) return
+    pendingReturnValue = returnValue
+    dialog.setAttribute('data-closing', '')
+    const animations = dialog.getAnimations({ subtree: true })
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((animation) => animation.finished)),
+        new Promise((resolve) => window.setTimeout(resolve, 400)),
+      ])
+    }
+    if (!dialog.hasAttribute('data-closing')) return
+    dialog.removeAttribute('data-closing')
+  }
+  if (dialog.open) dialog.close(returnValue)
+}
+
+const handleFormSubmit = (event) => {
+  if (props.loading) {
+    event.preventDefault()
+    return
+  }
+  if (supportsTopLayerExit()) return
+  event.preventDefault()
+  closeDialog(event.submitter?.value || 'cancel')
+}
+
+const handleConfirmClick = () => {
+  if (props.closeOnConfirm || props.loading) return
+  emit('confirm')
+}
+
+const handleDialogCancel = (event) => {
+  if (props.loading) {
+    event.preventDefault()
+    return
+  }
+  if (supportsTopLayerExit()) return
+  event.preventDefault()
+  closeDialog('cancel')
+}
+
+const handleDialogClose = () => {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  const result = dialog.returnValue || pendingReturnValue
+  dialog.returnValue = ''
+  pendingReturnValue = ''
+  dialog.removeAttribute('data-closing')
+  pressedOutside = false
+
+  if (result === 'confirm') {
+    emit('confirm')
+  } else if (props.open) {
+    emit('cancel')
+  }
+}
+
+const handlePointerDown = (event) => {
+  const dialog = dialogRef.value
+  if (props.loading || !dialog || (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)) return
+  pressedOutside = isPointerOutsideDialog(event, dialog)
+}
+
+const handlePointerUp = (event) => {
+  const dialog = dialogRef.value
+  if (props.loading || !dialog || (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype)) return
+  const releasedOutside = isPointerOutsideDialog(event, dialog)
+  if (pressedOutside && releasedOutside) {
+    closeDialog('cancel')
+  }
+  pressedOutside = false
+}
+
+onMounted(() => {
+  if (props.open) openDialog()
+})
+
+onBeforeUnmount(() => {
+  if (dialogRef.value?.open) dialogRef.value.close()
+})
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) {
+      openDialog()
+    } else {
+      closeDialog('')
+    }
+  },
+  { flush: 'post' },
+)
 </script>
 
 <style scoped>
-.confirm-dialog-backdrop {
+.confirm-dialog {
   position: fixed;
   inset: 0;
-  z-index: 2000;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(15, 23, 42, 0.46);
+  margin: auto;
+  width: min(calc(100vw - 32px), 388px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.05);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.confirm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.confirm-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   backdrop-filter: blur(3px);
 }
 
 .confirm-dialog-card {
   position: relative;
-  width: min(100%, 420px);
-  padding: 26px;
-  border: 1px solid #e5e7eb;
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
-}
-
-.confirm-dialog-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 16px;
-  border-radius: 12px;
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.confirm-dialog-content h2 {
-  margin: 0;
-  color: #111827;
-  font-size: 18px;
-  line-height: 1.3;
-}
-
-.confirm-dialog-content p {
-  margin: 8px 0 0;
-  color: #6b7280;
-  font-size: 13.5px;
-  line-height: 1.55;
+  padding: 28px 24px 24px;
+  text-align: center;
 }
 
 .confirm-dialog-close {
   position: absolute;
-  top: 18px;
-  right: 18px;
-  display: grid;
+  top: 14px;
+  right: 14px;
+  display: inline-grid;
   place-items: center;
   width: 30px;
   height: 30px;
@@ -116,18 +260,59 @@ const messageId = computed(() => `${titleId.value}-message`)
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #9ca3af;
+  color: #94a3b8;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .confirm-dialog-close:hover {
-  background: #f3f4f6;
-  color: #111827;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.confirm-dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border: 1px solid rgba(220, 38, 38, 0.14);
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.confirm-dialog-title {
+  margin: 0;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+.confirm-dialog-close:focus:not(:focus-visible),
+.confirm-dialog-actions button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.confirm-dialog-close:focus-visible {
+  outline: 2px solid rgba(15, 23, 42, 0.28);
+  outline-offset: 2px;
+}
+
+.confirm-dialog-message {
+  margin: 8px auto 0;
+  max-width: 310px;
+  color: #64748b;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .confirm-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 24px;
 }
@@ -136,57 +321,143 @@ const messageId = computed(() => `${titleId.value}-message`)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 9px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 14px;
+  line-height: 1;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 .confirm-dialog-cancel {
-  border: 1px solid #d1d5db;
+  border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #374151;
+  color: #334155;
+  font-weight: 550;
 }
 
-.confirm-dialog-cancel:hover {
-  border-color: #9ca3af;
-  background: #f9fafb;
+.confirm-dialog-cancel:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.confirm-dialog-cancel:disabled,
+.confirm-dialog-close:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.confirm-dialog-cancel:focus-visible {
+  outline: none;
+  border-color: #94a3b8;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.22);
 }
 
 .confirm-dialog-confirm {
   border: 1px solid #dc2626;
   background: #dc2626;
   color: #ffffff;
+  font-weight: 600;
 }
 
-.confirm-dialog-confirm:hover {
+.confirm-dialog-confirm:hover:not(:disabled) {
   border-color: #b91c1c;
   background: #b91c1c;
 }
 
-.confirm-dialog-enter-active,
-.confirm-dialog-leave-active {
-  transition: opacity 0.16s ease;
+.confirm-dialog-confirm:active:not(:disabled) {
+  border-color: #991b1b;
+  background: #991b1b;
 }
 
-.confirm-dialog-enter-active .confirm-dialog-card,
-.confirm-dialog-leave-active .confirm-dialog-card {
-  transition: transform 0.16s ease, opacity 0.16s ease;
+.confirm-dialog-confirm:disabled {
+  opacity: 0.9;
+  cursor: wait;
 }
 
-.confirm-dialog-enter-from,
-.confirm-dialog-leave-to {
+.confirm-dialog-confirm:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.24);
+}
+
+.confirm-dialog-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: confirm-dialog-spin 0.65s linear infinite;
+}
+
+@keyframes confirm-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog-spinner {
+    animation-duration: 1.4s;
+  }
+}
+</style>
+
+<style>
+dialog.confirm-dialog {
   opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.18s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
 }
 
-.confirm-dialog-enter-from .confirm-dialog-card,
-.confirm-dialog-leave-to .confirm-dialog-card {
-  opacity: 0;
-  transform: translateY(8px) scale(0.98);
+@media (prefers-reduced-motion: no-preference) {
+  dialog.confirm-dialog {
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+dialog.confirm-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+}
+
+dialog.confirm-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.18s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.confirm-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(15, 23, 42, 0.45);
+
+  @starting-style {
+    background-color: rgba(15, 23, 42, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.confirm-dialog,
+  dialog.confirm-dialog::backdrop {
+    transition-duration: 0.1s;
+  }
 }
 </style>
