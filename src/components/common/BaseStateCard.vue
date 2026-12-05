@@ -6,6 +6,8 @@
 			class="stat-card"
 			:class="{ 'is-clickable': stat.clickable === true, 'is-active': stat.isActive }"
 			:tabindex="stat.clickable ? 0 : undefined"
+			:title="stat.description || undefined"
+			:aria-label="stat.description || stat.label"
 			@click="stat.clickable && $emit('select-stat', stat)"
 			@keydown.enter="stat.clickable && $emit('select-stat', stat)"
 		>
@@ -84,7 +86,8 @@ const iconMap = {
 
 .stat-card {
 	min-width: 0;
-	padding: 18px 20px;
+	min-height: 148px;
+	padding: 20px;
 	border: 1px solid #e5e7eb;
 	border-radius: 12px;
 	background: #ffffff;
@@ -138,7 +141,7 @@ const iconMap = {
 .stat-label {
 	margin: 0;
 	color: #6b7280;
-	font-size: 13px;
+	font-size: 14px;
 	font-weight: 600;
 	line-height: 1.3;
 }
@@ -150,7 +153,7 @@ const iconMap = {
 
 .stat-value {
 	color: #111827;
-	font-size: 28px;
+	font-size: 30px;
 	font-weight: 750;
 	line-height: 1.1;
 	letter-spacing: -0.025em;
