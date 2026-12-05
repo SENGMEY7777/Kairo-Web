@@ -13,7 +13,7 @@
       No active tasks yet. Start a chat or workflow to begin execution.
     </div>
     <div v-else class="data-list">
-      <article v-for="run in runs.slice(0, 10)" :key="run.id" class="data-row">
+      <article v-for="run in paginatedRuns" :key="run.id" class="data-row">
         <div class="row-main">
           <div class="row-title" :title="run.goal_prompt || run.goalPrompt">{{ run.goal_prompt || run.goalPrompt }}</div>
           <div class="row-meta">
@@ -28,16 +28,28 @@
         </div>
       </article>
     </div>
+
+    <BasePagination
+      v-if="!loading && runs.length"
+      v-model:current-page="currentPage"
+      :total-pages="totalPages"
+      :total-items="runs.length"
+      :page-size="pageSize"
+      item-label="tasks"
+      aria-label="Recent tasks pagination"
+    />
   </div>
 </template>
 
 <script setup>
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { IconArrowRight } from '@tabler/icons-vue'
 import StatusPill from '@/components/common/StatusPill.vue'
+import BasePagination from '@/components/common/BasePagination.vue'
 import { formatCost, formatDate, formatTokens } from '@/utils/formatters'
 
-defineProps({
+const props = defineProps({
   runs: {
     type: Array,
     default: () => [],
@@ -46,6 +58,21 @@ defineProps({
     type: Boolean,
     default: false,
   },
+})
+
+const currentPage = ref(1)
+const pageSize = 10
+
+const totalPages = computed(() => Math.max(1, Math.ceil(props.runs.length / pageSize)))
+const paginatedRuns = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return props.runs.slice(start, start + pageSize)
+})
+
+watch(() => props.runs.length, () => {
+  if (currentPage.value > totalPages.value) {
+    currentPage.value = totalPages.value
+  }
 })
 </script>
 
