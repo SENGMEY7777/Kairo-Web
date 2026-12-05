@@ -94,10 +94,8 @@
           </div>
         </div>
 
-        <Transition name="table-page" mode="out-in">
-          <BaseTable
-            :key="tablePageKey"
-            :caption="currentModule.tableTitle"
+        <BaseTable
+          :caption="currentModule.tableTitle"
             :columns="currentModule.columns"
             :rows="paginatedTableRows"
             :loading="loading"
@@ -153,17 +151,20 @@
               </span>
             </template>
 
-            <template #cell-last_login_at="{ value }">
+            <template #cell-last_activity_at="{ row, value }">
               <span v-if="!value" class="cell-empty">Never</span>
               <span
-                v-else-if="isToday(value)"
-                class="cell-login-today"
+                v-else
+                class="cell-activity"
+                :class="activityClass(row.last_activity_status)"
                 :title="formatFullDate(value)"
               >
-                <span class="cell-login-dot" aria-hidden="true"></span>
-                Today, {{ formatTimeOnly(value) }}
+                <span class="cell-activity-dot" aria-hidden="true"></span>
+                <span class="cell-activity-copy">
+                  <strong>{{ formatActivityMethod(row.last_activity_method, row.last_activity_status) }}</strong>
+                  <small>{{ formatActivityDate(value) }}</small>
+                </span>
               </span>
-              <span v-else class="cell-date" :title="formatFullDate(value)">{{ formatDate(value) }}</span>
             </template>
 
             <template #cell-created_at="{ value }">
@@ -177,8 +178,7 @@
             <template #cell-timestamp="{ value }">
               <span class="cell-date" :title="formatFullDate(value)">{{ formatDate(value) }}</span>
             </template>
-          </BaseTable>
-        </Transition>
+        </BaseTable>
 
         <BasePagination
           :current-page="currentPage"
@@ -244,7 +244,7 @@ const MODULES = {
       { key: 'gender', label: 'Gender' },
       { key: 'role', label: 'Role' },
       { key: 'status', label: 'Status', aliases: ['is_active', 'account_status'] },
-      { key: 'last_login_at', label: 'Last login' },
+      { key: 'last_activity_at', label: 'Recent activity' },
       { key: 'created_at', label: 'Joined' },
     ],
   },
@@ -324,7 +324,6 @@ const userSummary = ref({
   newUsersToday: 0,
   failedLoginsToday: 0,
 })
-const tablePageKey = ref(0)
 const searchQuery = ref('')
 const statusFilter = ref('all')
 const brokenAvatars = ref({})
@@ -417,7 +416,6 @@ const handlePageChange = (page) => {
     return
   }
   currentPage.value = page
-  tablePageKey.value += 1
 }
 
 const tableEmptyMessage = computed(() => {
@@ -445,20 +443,22 @@ const userStats = computed(() => {
 
   return [
     {
-      label: 'Logged in today',
+      label: 'Unique users today',
       value: loggedInToday.toLocaleString(),
       change: percentage(loggedInToday),
       changeTone: loggedInToday > 0 ? 'positive' : 'neutral',
-      subtitle: 'Unique accounts today',
+      subtitle: 'Distinct accounts with a login',
+      description: 'Number of unique user accounts that signed in today.',
       icon: 'users',
       tone: 'purple',
     },
     {
-      label: 'Total logins today',
+      label: 'Successful logins today',
       value: loginsToday.toLocaleString(),
-      change: loginsToday > 0 ? loginBreakdown : 'No sessions yet',
+      change: loginsToday > 0 ? loginBreakdown : 'No successful sessions',
       changeTone: loginsToday > 0 ? 'positive' : 'neutral',
-      subtitle: 'Successful sign-ins',
+      subtitle: 'Completed sign-ins',
+      description: 'Total successful login events recorded today.',
       icon: 'bolt',
       tone: 'blue',
     },
@@ -468,17 +468,19 @@ const userStats = computed(() => {
       change: newUsersToday > 0 ? `+${newUsersToday} joined` : '0 joined',
       changeTone: newUsersToday > 0 ? 'positive' : 'neutral',
       subtitle: 'Created today',
+      description: 'New user accounts created today.',
       icon: 'check',
       tone: 'green',
     },
     {
-      label: 'Failed logins today',
+      label: 'Failed login attempts today',
       value: failedLoginsToday.toLocaleString(),
-      change: failedLoginsToday > 0 ? `${failedLoginsToday} blocked` : 'All clear',
+      change: failedLoginsToday > 0 ? `${failedLoginsToday} blocked` : 'None detected',
       changeTone: failedLoginsToday > 0 ? 'negative' : 'positive',
-      subtitle: 'Invalid attempts',
+      subtitle: 'Rejected sign-in attempts today',
+      description: 'Invalid or rejected login attempts recorded today.',
       icon: 'alert',
-      tone: failedLoginsToday > 0 ? 'red' : 'green',
+      tone: 'red',
     },
   ]
 })
@@ -577,6 +579,27 @@ const formatTimeOnly = (value) => {
   }).format(date)
 }
 
+const formatActivityDate = (value) => {
+  if (isToday(value)) return `Today, ${formatTimeOnly(value)}`
+  return formatDate(value)
+}
+
+const formatActivityMethod = (method, status) => {
+  const labels = {
+    PASSWORD: 'Password sign-in',
+    EMAIL_OTP: 'Email OTP sign-in',
+    EMAIL_LINK: 'Email link sign-in',
+    GOOGLE: 'Google sign-in',
+    GITHUB: 'GitHub sign-in',
+  }
+  const label = labels[String(method || '').toUpperCase()] || 'Account activity'
+  return String(status || '').toUpperCase() === 'FAILED' ? `${label} failed` : label
+}
+
+const activityClass = (status) => (
+  String(status || '').toUpperCase() === 'FAILED' ? 'cell-activity-failed' : 'cell-activity-success'
+)
+
 const formatFullDate = (value) => {
   if (!value) return ''
   const date = new Date(value)
@@ -639,7 +662,6 @@ const load = async (page = 1) => {
       totalRecords.value = rows.value.length
       totalPages.value = 1
     }
-    tablePageKey.value += 1
     endpointAvailable.value = true
   } catch (error) {
     rows.value = []
@@ -687,6 +709,15 @@ onMounted(() => load(1))
   max-width: 1180px;
 }
 
+.admin-module-page .section-head {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.admin-module-page .section-head > div {
+  min-width: 0;
+}
+
 .admin-refresh-btn {
   display: inline-flex;
   align-items: center;
@@ -696,6 +727,7 @@ onMounted(() => load(1))
   border-radius: 9px;
   font-size: 13px;
   font-weight: 600;
+  flex: 0 0 auto;
 }
 
 .admin-module-stats {
@@ -931,6 +963,48 @@ onMounted(() => load(1))
   white-space: nowrap;
 }
 
+.cell-activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 165px;
+}
+
+.cell-activity-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+}
+
+.cell-activity-copy {
+  display: grid;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.cell-activity-copy strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cell-activity-copy small {
+  color: #64748b;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell-activity-success {
+  color: #047857;
+}
+
+.cell-activity-failed {
+  color: #b91c1c;
+}
+
 .cell-login-today {
   display: inline-flex;
   align-items: center;
@@ -1008,28 +1082,6 @@ onMounted(() => load(1))
 .admin-status-default {
   color: #4338ca;
   background: #eef2ff;
-}
-
-.table-page-enter-active,
-.table-page-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.table-page-enter-from {
-  opacity: 0;
-  transform: translateX(10px);
-}
-
-.table-page-leave-to {
-  opacity: 0;
-  transform: translateX(-10px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .table-page-enter-active,
-  .table-page-leave-active {
-    transition: none;
-  }
 }
 
 @media (max-width: 720px) {
