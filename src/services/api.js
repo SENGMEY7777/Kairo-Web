@@ -324,7 +324,10 @@ export const api = {
   exchangeGithubCode: (body) => request('/auth/github/exchange', json('POST', body)),
   adminLogout: () => request('/admin/auth/logout', { method: 'DELETE' }),
   createAdminApiKey: () => request('/admin/auth/api-keys', json('POST', {})),
-  getAllUsers: (page = 1) => request(`/admin/users?page=${encodeURIComponent(page)}`),
+  getAllUsers: (page = 1) => {
+    const tzOffset = new Date().getTimezoneOffset()
+    return request(`/admin/users?page=${encodeURIComponent(page)}&tzOffset=${encodeURIComponent(tzOffset)}`)
+  },
   getAdminModule: (module) => request(`/admin/${encodeURIComponent(module)}`),
 
   chat: (message, history = [], options = {}) => {
