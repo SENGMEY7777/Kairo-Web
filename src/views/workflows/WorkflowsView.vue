@@ -75,7 +75,7 @@
         No workflows are currently executing. Use the builder above to trigger a new DAG.
       </div>
       <div v-else class="data-list">
-        <article v-for="run in activeRuns.slice(0, 10)" :key="run.id" class="data-row">
+        <article v-for="run in paginatedActiveRuns" :key="run.id" class="data-row">
           <div class="row-main">
             <div class="row-title" :title="run.goal_prompt">{{ run.goal_prompt }}</div>
             <div class="row-meta">
@@ -91,6 +91,16 @@
         </article>
       </div>
 
+      <BasePagination
+        v-if="!loading && activeRuns.length"
+        v-model:current-page="activePage"
+        :total-pages="activeTotalPages"
+        :total-items="activeRuns.length"
+        :page-size="pageSize"
+        item-label="active workflows"
+        aria-label="Active workflows pagination"
+      />
+
       <!-- Completed History -->
       <div class="section-subhead" style="margin-top: 28px;">
         <h2>Completed Workflows ({{ completedRuns.length }})</h2>
@@ -99,7 +109,7 @@
         Completed workflow runs will be archived here.
       </div>
       <div v-else-if="completedRuns.length" class="data-list">
-        <article v-for="run in completedRuns.slice(0, 10)" :key="run.id" class="data-row">
+        <article v-for="run in paginatedCompletedRuns" :key="run.id" class="data-row">
           <div class="row-main">
             <div class="row-title" :title="run.goal_prompt">{{ run.goal_prompt }}</div>
             <div class="row-meta">
@@ -114,6 +124,16 @@
           </div>
         </article>
       </div>
+
+      <BasePagination
+        v-if="!loading && completedRuns.length"
+        v-model:current-page="completedPage"
+        :total-pages="completedTotalPages"
+        :total-items="completedRuns.length"
+        :page-size="pageSize"
+        item-label="completed workflows"
+        aria-label="Completed workflows pagination"
+      />
     </section>
   </DashboardLayout>
 </template>
@@ -124,6 +144,7 @@ import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import { IconGitFork, IconPlayerPlay, IconArrowRight, IconRefresh } from '@tabler/icons-vue'
 import StatusPill from '@/components/common/StatusPill.vue'
+import BasePagination from '@/components/common/BasePagination.vue'
 import { api, ApiError } from '@/services/api'
 import { formatDate, formatTokens } from '@/utils/formatters'
 import { getWorkflowRunId } from '@/utils/workflow'
@@ -137,6 +158,9 @@ const loading = ref(true)
 const launching = ref(false)
 const errorMessage = ref('')
 const goalPrompt = ref('')
+const activePage = ref(1)
+const completedPage = ref(1)
+const pageSize = 10
 
 const activeRuns = computed(() => {
   return runs.value.filter((r) => ['RUNNING', 'PENDING', 'AWAITING_APPROVAL'].includes(r.status))
@@ -144,6 +168,18 @@ const activeRuns = computed(() => {
 
 const completedRuns = computed(() => {
   return runs.value.filter((r) => ['COMPLETED', 'FAILED'].includes(r.status))
+})
+
+const activeTotalPages = computed(() => Math.max(1, Math.ceil(activeRuns.value.length / pageSize)))
+const paginatedActiveRuns = computed(() => {
+  const start = (activePage.value - 1) * pageSize
+  return activeRuns.value.slice(start, start + pageSize)
+})
+
+const completedTotalPages = computed(() => Math.max(1, Math.ceil(completedRuns.value.length / pageSize)))
+const paginatedCompletedRuns = computed(() => {
+  const start = (completedPage.value - 1) * pageSize
+  return completedRuns.value.slice(start, start + pageSize)
 })
 
 const getHiddenRunIds = () => {
