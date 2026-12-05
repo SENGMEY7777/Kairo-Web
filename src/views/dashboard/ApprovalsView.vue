@@ -20,7 +20,7 @@
         <strong>All clear.</strong> There are no pending approval requests.
       </div>
       <div v-else class="data-list">
-        <article v-for="approval in approvals" :key="approval.id" class="data-row">
+        <article v-for="approval in paginatedApprovals" :key="approval.id" class="data-row">
           <div class="row-main">
             <div class="row-title">{{ approval.action_summary }}</div>
             <div class="row-meta">
@@ -35,6 +35,16 @@
           </div>
         </article>
       </div>
+
+      <BasePagination
+        v-if="!loading && approvals.length"
+        v-model:current-page="currentPage"
+        :total-pages="totalPages"
+        :total-items="approvals.length"
+        :page-size="pageSize"
+        item-label="approvals"
+        aria-label="Approvals pagination"
+      />
 
       <div v-if="selected" class="soft-card approval-detail">
         <button class="close-detail" type="button" @click="selected = null" aria-label="Close detail">
@@ -74,10 +84,11 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import { IconArrowRight, IconCheck, IconRefresh, IconX } from '@tabler/icons-vue'
 import StatusPill from '@/components/common/StatusPill.vue'
+import BasePagination from '@/components/common/BasePagination.vue'
 import { api, ApiError } from '@/services/api'
 import { formatDate } from '@/utils/formatters'
 import { WORKFLOW_APPROVAL_SETTLE_DELAY_MS } from '@/utils/workflow'
@@ -89,12 +100,23 @@ const deciding = ref(false)
 const decisionStatus = ref('')
 const rejectionReason = ref('')
 const errorMessage = ref('')
+const currentPage = ref(1)
+const pageSize = 10
+
+const totalPages = computed(() => Math.max(1, Math.ceil(approvals.value.length / pageSize)))
+const paginatedApprovals = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return approvals.value.slice(start, start + pageSize)
+})
 
 const load = async () => {
   loading.value = true
   try {
     const response = await api.listApprovals()
     approvals.value = response?.data || []
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+    }
   } catch (error) {
     errorMessage.value = error instanceof ApiError ? error.message : 'Unable to load approvals.'
   } finally {
