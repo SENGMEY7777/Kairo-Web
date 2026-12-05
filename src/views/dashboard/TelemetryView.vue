@@ -118,7 +118,7 @@
         No telemetry recorded yet. Execute runs or agent prompts to track telemetry.
       </div>
       <div v-else class="data-list">
-        <article v-for="run in runs" :key="run.id" class="data-row">
+        <article v-for="run in paginatedRuns" :key="run.id" class="data-row">
           <div class="row-main">
             <div class="row-title">{{ run.goal_prompt || 'Autonomous Task Run' }}</div>
             <div class="row-meta">
@@ -136,6 +136,16 @@
           </div>
         </article>
       </div>
+
+      <BasePagination
+        v-if="!loading && runs.length"
+        v-model:current-page="currentPage"
+        :total-pages="totalPages"
+        :total-items="runs.length"
+        :page-size="pageSize"
+        item-label="runs"
+        aria-label="Telemetry pagination"
+      />
     </section>
   </DashboardLayout>
 </template>
@@ -144,6 +154,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import { IconRefresh } from '@tabler/icons-vue'
+import BasePagination from '@/components/common/BasePagination.vue'
 import { api, ApiError } from '@/services/api'
 import { formatCost, formatDate, formatTokens } from '@/utils/formatters'
 import { getWorkflowRunId } from '@/utils/workflow'
@@ -152,6 +163,14 @@ const runs = ref([])
 const loading = ref(true)
 const errorMessage = ref('')
 const selectedTimeframe = ref('7d')
+const currentPage = ref(1)
+const pageSize = 10
+
+const totalPages = computed(() => Math.max(1, Math.ceil(runs.value.length / pageSize)))
+const paginatedRuns = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return runs.value.slice(start, start + pageSize)
+})
 
 const getHiddenRunIds = () => {
   try {
