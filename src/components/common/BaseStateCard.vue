@@ -90,7 +90,7 @@ const iconMap = {
 	background: #ffffff;
 	display: flex;
 	flex-direction: column;
-	justify-content: space-between;
+	justify-content: flex-start;
 	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 	transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
@@ -158,6 +158,8 @@ const iconMap = {
 }
 
 .stat-footer-row {
+	margin-top: auto;
+	padding-top: 6px;
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
