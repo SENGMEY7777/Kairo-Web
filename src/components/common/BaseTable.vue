@@ -98,7 +98,7 @@ const getRowKey = (row, index) => {
 }
 
 .base-table th {
-    color: #6b7280;
+    color: #101827;
     background: #f9fafb;
     border-bottom: 1px solid #e5e7eb;
     font-size: 11.5px;
