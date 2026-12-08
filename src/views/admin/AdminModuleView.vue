@@ -749,6 +749,10 @@ onMounted(() => load(1))
   border-radius: 0;
 }
 
+.admin-table-card :deep(.base-table th) {
+  color: #101827;
+}
+
 .admin-table-card :deep(.base-table th:first-child),
 .admin-table-card :deep(.base-table td:first-child) {
   padding-left: 20px;
@@ -1057,7 +1061,7 @@ onMounted(() => load(1))
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.3;
   white-space: nowrap;
 }
