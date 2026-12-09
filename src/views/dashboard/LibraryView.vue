@@ -151,7 +151,6 @@ const runWorkflow = async () => {
       throw new ApiError('The workflow started but no run ID was returned. Please try again.')
     }
 
-    // Show chatbot first with the workflow execution, not canvas!
     const newSession = {
       id: `chat_wf_${runId}`,
       title: goal || runTarget.value?.title || 'Workflow Run',
