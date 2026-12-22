@@ -101,10 +101,10 @@ const getRowKey = (row, index) => {
     color: #101827;
     background: #f9fafb;
     border-bottom: 1px solid #e5e7eb;
-    font-size: 11.5px;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
     white-space: nowrap;
 }
 
