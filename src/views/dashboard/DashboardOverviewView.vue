@@ -455,7 +455,10 @@ const normalizeDisplayStatus = (status = '') => {
 }
 
 const activityRows = computed(() => {
-  return (periodRuns.value || []).slice(0, 12).map((run) => {
+  // Recent Activities is a latest-records view, so it must not inherit the
+  // chart's selected date / last-N-days filter. The chart and stat cards keep
+  // using periodRuns; this table always shows the newest seven server records.
+  return (runs.value || []).slice(0, 7).map((run) => {
     const runId = getWorkflowRunId(run) || run.id
     const rawDate = run.created_at || run.started_at || run.createdAt
     const timeStr = rawDate ? new Date(rawDate).toLocaleString('en-US', {
