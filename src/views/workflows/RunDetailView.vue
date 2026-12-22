@@ -1592,12 +1592,13 @@ onBeforeUnmount(() => {
 
 .zyn-primary-btn.awaiting-approve-btn {
   background: linear-gradient(135deg, #f59e0b, #d97706);
-  box-shadow: 0 2px 10px rgba(217, 119, 6, 0.35);
-  animation: pulse-glow 2s infinite;
+  box-shadow: none;
+  animation: none;
 }
 
 .zyn-primary-btn.awaiting-approve-btn:hover {
   background: linear-gradient(135deg, #d97706, #b45309);
+  box-shadow: none;
 }
 
 @keyframes pulse-glow {
