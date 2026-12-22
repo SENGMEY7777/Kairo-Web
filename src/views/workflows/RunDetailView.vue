@@ -1409,6 +1409,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: calc(100vh - 56px);
   background: #f8fafc;
   overflow: hidden;
@@ -1420,6 +1422,10 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 8px 18px;
   background: #ffffff;
   border-bottom: 1px solid #eef0f3;
@@ -1430,6 +1436,9 @@ onBeforeUnmount(() => {
 .zyn-top-left {
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   gap: 12px;
 }
 
@@ -1460,23 +1469,30 @@ onBeforeUnmount(() => {
 .zyn-breadcrumb-wrap {
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   gap: 6px;
   font-size: 13.5px;
 }
 
 .zyn-crumb-root {
+  flex: 0 0 auto;
   color: #6b7280;
   font-weight: 500;
 }
 
 .zyn-crumb-slash {
+  flex: 0 0 auto;
   color: #9ca3af;
 }
 
 .zyn-crumb-title {
   color: #111827;
   font-weight: 600;
-  max-width: 260px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1485,6 +1501,9 @@ onBeforeUnmount(() => {
 .zyn-top-right {
   display: flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   gap: 10px;
 }
 
@@ -1648,6 +1667,7 @@ onBeforeUnmount(() => {
 .zyn-editor-body {
   display: flex;
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -1910,6 +1930,7 @@ onBeforeUnmount(() => {
 .zyn-canvas-viewport {
   position: relative;
   flex: 1 1 auto;
+  min-width: 0;
   height: 100%;
   background-color: #fafbfc;
   background-image: radial-gradient(#d1d5db 1.2px, transparent 1.2px);
