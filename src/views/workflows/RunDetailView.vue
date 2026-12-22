@@ -939,9 +939,15 @@ const openReview = async (targetTask = null) => {
   rejectionReason.value = ''
 
   // Identify target task awaiting approval
+  const requestedTaskId = String(route.query.taskId || '').trim()
+  const requestedTask = requestedTaskId
+    ? tasks.value.find((task) => String(task?.id || task?.task_id || '') === requestedTaskId)
+    : null
   const awaitingTask = isTaskAwaiting(targetTask)
     ? targetTask
-    : tasks.value.find(isTaskAwaiting) || null
+    : isTaskAwaiting(requestedTask)
+      ? requestedTask
+      : tasks.value.find(isTaskAwaiting) || null
   const runIsAwaitingApproval = normalizeStatus(run.value?.status || run.value?.run_status || run.value?.state) === 'AWAITING_APPROVAL'
 
   // Do not query the pending-approval endpoint for a decision that has
@@ -981,7 +987,9 @@ const openReview = async (targetTask = null) => {
     }
 
     // Match by taskId or runId
-    const match = list.find((a) => {
+    const requestedApprovalId = String(route.query.approvalId || '').trim()
+    const match = list.find((a) => requestedApprovalId && String(a.id) === requestedApprovalId)
+      || list.find((a) => {
       if (awaitingTask?.id && (String(a.task_id) === String(awaitingTask.id) || String(a.taskId) === String(awaitingTask.id))) {
         return true
       }
@@ -1380,6 +1388,9 @@ watch(() => route.params.runId, async (newRunId, oldRunId) => {
 
 onMounted(async () => {
   await load()
+  if (route.query.review === '1' || route.query.approvalId || route.query.taskId) {
+    await openReview()
+  }
   timer = window.setInterval(() => {
     if (isActive.value) load(true)
   }, 4500)
