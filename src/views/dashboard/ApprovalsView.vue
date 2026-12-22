@@ -85,6 +85,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import { IconArrowRight, IconCheck, IconRefresh, IconX } from '@tabler/icons-vue'
 import StatusPill from '@/components/common/StatusPill.vue'
@@ -94,6 +95,7 @@ import { formatDate } from '@/utils/formatters'
 import { WORKFLOW_APPROVAL_SETTLE_DELAY_MS } from '@/utils/workflow'
 
 const approvals = ref([])
+const router = useRouter()
 const selected = ref(null)
 const loading = ref(true)
 const deciding = ref(false)
@@ -125,6 +127,22 @@ const load = async () => {
 }
 
 const openApproval = async (approval) => {
+  const runId = approval?.run_id || approval?.runId
+  if (runId) {
+    const taskId = approval?.task_id || approval?.taskId
+    const approvalId = approval?.id
+    await router.push({
+      name: 'run-detail',
+      params: { runId: String(runId) },
+      query: {
+        review: '1',
+        ...(approvalId ? { approvalId: String(approvalId) } : {}),
+        ...(taskId ? { taskId: String(taskId) } : {}),
+      },
+    })
+    return
+  }
+
   try {
     const response = await api.getApproval(approval.id)
     selected.value = response?.data || approval
