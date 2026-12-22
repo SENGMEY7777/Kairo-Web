@@ -4,16 +4,6 @@ import { createSocketClient } from '@/services/socket'
 import { useChatStore } from '@/stores/chat'
 import { getWorkflowRunId } from '@/utils/workflow'
 
-const getHiddenRunIds = () => {
-  try {
-    const raw = localStorage.getItem('hidden_workflow_runs')
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.map(String) : []
-  } catch {
-    return []
-  }
-}
-
 const collectionFrom = (response, keys = []) => {
   const payload = response?.data ?? response
   if (Array.isArray(payload)) return payload
@@ -80,10 +70,10 @@ export function useDashboardOverview() {
         api.listApprovals().catch(() => ({ data: [] })),
       ])
 
-      const hiddenSet = new Set(getHiddenRunIds())
-      runs.value = collectionFrom(runsRes, ['runs', 'items']).filter(
-        (r) => !hiddenSet.has(String(getWorkflowRunId(r) || r?.id))
-      )
+      // Keep the dashboard metrics and recent-activity source aligned with the
+      // backend response. A stale local hidden cache must not remove valid
+      // records from the dashboard after a failed or interrupted delete.
+      runs.value = collectionFrom(runsRes, ['runs', 'items'])
       approvals.value = collectionFrom(approvalsRes, ['approvals', 'items'])
     } catch (error) {
       if (!silent) {
