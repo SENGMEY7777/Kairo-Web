@@ -1028,6 +1028,17 @@ const getWorkspaceImageUrl = (filePath) => {
   return `/workspaces/${match[1]}/${encodeURIComponent(match[2])}`
 }
 
+const getInlineSvgImageUrl = (content, fileName) => {
+  if (!/\.svg$/i.test(String(fileName || '')) || typeof content !== 'string') return ''
+
+  const startIndex = content.indexOf('<svg')
+  const endIndex = content.lastIndexOf('</svg>')
+  if (startIndex < 0 || endIndex <= startIndex) return ''
+
+  const svg = content.slice(startIndex, endIndex + '</svg>'.length).trim()
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 const isCompletedTask = (task) => ['COMPLETED', 'SUCCESS'].includes(
   String(task?.status || task?.task_status || task?.state || '').toUpperCase(),
 )
@@ -1680,8 +1691,13 @@ const selectedFileImageUrl = computed(() => {
     'result',
     'output',
   ])
+  const inlineSvgUrl = getInlineSvgImageUrl(
+    getReviewContent(task, selectedFile.value?.path),
+    selectedFileName.value,
+  )
 
-  return findImageUrl(output)
+  return inlineSvgUrl
+    || findImageUrl(output)
     || findImageUrl(task)
     || getWorkspaceImageUrl(selectedFile.value?.path)
 })
