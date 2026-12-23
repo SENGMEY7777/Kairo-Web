@@ -49,7 +49,7 @@
         Create a workflow to turn a repeated task into a one-click run.
       </div>
       <div v-else class="data-list">
-        <article v-for="workflow in workflows" :key="workflow.id" class="data-row">
+        <article v-for="workflow in paginatedWorkflows" :key="workflow.id" class="data-row">
           <div class="row-main">
             <div class="row-title">{{ workflow.title }}</div>
             <div class="row-meta">
@@ -61,6 +61,17 @@
           </div>
         </article>
       </div>
+
+      <BasePagination
+        v-if="workflows.length > 0"
+        v-model:current-page="currentPage"
+        :total-pages="totalPages"
+        :total-items="workflows.length"
+        :page-size="pageSize"
+        item-label="workflow templates"
+        aria-label="Workflow library pagination"
+        :show-single-page="false"
+      />
 
       <div v-if="runTarget" class="soft-card run-launcher">
         <div class="eyebrow">Run workflow</div>
@@ -90,9 +101,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
+import BasePagination from '@/components/common/BasePagination.vue'
 import { IconPlus, IconX, IconPlayerPlay } from '@tabler/icons-vue'
 import { api, ApiError } from '@/services/api'
 import { formatDateShort } from '@/utils/formatters'
@@ -110,11 +122,24 @@ const errorMessage = ref('')
 const form = ref({ title: '', description: '', systemPrompt: '' })
 const runTarget = ref(null)
 const runGoal = ref('')
+const currentPage = ref(1)
+const pageSize = 10
+
+const totalPages = computed(() => Math.max(1, Math.ceil(workflows.value.length / pageSize)))
+const paginatedWorkflows = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return workflows.value.slice(start, start + pageSize)
+})
+
+watch(totalPages, (pageCount) => {
+  if (currentPage.value > pageCount) currentPage.value = pageCount
+})
 
 const load = async () => {
   try {
     const response = await api.listWorkflows()
     workflows.value = response?.data || []
+    currentPage.value = 1
   } catch (error) {
     errorMessage.value = error instanceof ApiError ? error.message : 'Unable to load workflows.'
   }
