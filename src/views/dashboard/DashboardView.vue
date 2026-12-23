@@ -460,9 +460,22 @@
           <div v-if="loading && activeMode === 'chat' && !chatReconnection?.active" class="message-row assistant">
             <div class="message-content-box">
               <div class="assistant-response-wrap">
-                <div v-if="streamingContent" class="assistant-markdown" v-html="renderMarkdown(streamingContent)"></div>
-                <div v-if="streamingContent" class="streaming-caret" aria-label="Generating response"></div>
-                <div v-else class="typing-dots"><i></i><i></i><i></i></div>
+                <div v-if="isImageGenerationLoading" class="image-generation-loading" role="status" aria-live="polite">
+                  <div class="image-generation-loading-title">
+                    <span class="image-generation-sparkles" aria-hidden="true">✣✣</span>
+                    <span>Generating your image…</span>
+                  </div>
+                  <div class="image-generation-preview" aria-hidden="true">
+                    <div class="image-generation-preview-glow"></div>
+                    <div class="image-generation-preview-sheen"></div>
+                  </div>
+                  <span class="image-generation-loading-caption">Creating the image from your prompt…</span>
+                </div>
+                <template v-else>
+                  <div v-if="streamingContent" class="assistant-markdown" v-html="renderMarkdown(streamingContent)"></div>
+                  <div v-if="streamingContent" class="streaming-caret" aria-label="Generating response"></div>
+                  <div v-else class="typing-dots"><i></i><i></i><i></i></div>
+                </template>
               </div>
             </div>
           </div>
@@ -969,6 +982,16 @@ const timeGreeting = computed(() => {
 })
 
 const currentMessages = computed(() => chatStore.messages)
+const IMAGE_GENERATION_PROMPT_PATTERN = /\b(?:generate|create|draw|design|make|render)\b[\s\S]{0,120}\b(?:image|logo|icon|banner|illustration|artwork|picture|poster)\b/i
+const isImageGenerationLoading = computed(() => {
+  if (!loading.value || activeMode.value !== 'chat') return false
+
+  const latestUserMessage = [...currentMessages.value]
+    .reverse()
+    .find((message) => message?.role === 'user')
+
+  return IMAGE_GENERATION_PROMPT_PATTERN.test(String(latestUserMessage?.content || ''))
+})
 const activeWorkflowMessage = computed(() => [...currentMessages.value].reverse().find((message) => (
   message?.workflow && isWorkflowRunning(message.workflow)
 )) || null)
