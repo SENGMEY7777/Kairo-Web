@@ -353,13 +353,12 @@
 
           <!-- 5. Generated Image Preview or Code Diff Body -->
           <div v-if="selectedFileIsImage && selectedFileImageUrl" class="workflow-review-image-preview">
-            <a
+            <button
               v-if="!imagePreviewFailed"
+              type="button"
               class="workflow-review-image-link"
-              :href="selectedFileImageUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open generated image"
+              title="View generated image"
+              @click="openImageLightbox"
             >
               <img
                 :key="selectedFileImageUrl"
@@ -370,7 +369,7 @@
                 @error="imagePreviewFailed = true"
                 @load="imagePreviewFailed = false"
               />
-            </a>
+            </button>
             <div v-if="imagePreviewFailed" class="workflow-review-image-error" role="status">
               Preview unavailable. You can still download the generated file.
             </div>
@@ -383,16 +382,6 @@
               >
                 <IconDownload :size="15" />
                 <span>Download</span>
-              </a>
-              <a
-                class="workflow-review-image-open"
-                :href="selectedFileImageUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Open generated image"
-              >
-                <IconExternalLink :size="15" />
-                <span>Open</span>
               </a>
             </div>
             <p class="workflow-review-image-caption">Generated image preview</p>
@@ -415,6 +404,35 @@
           <div v-else class="workflow-review-empty">No file output is available for review.</div>
         </div>
       </section>
+    </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="imageLightboxOpen && selectedFileImageUrl && !imagePreviewFailed"
+        class="workflow-image-lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Generated image preview"
+        tabindex="-1"
+        @click.self="closeImageLightbox"
+        @keydown.esc="closeImageLightbox"
+      >
+        <button
+          type="button"
+          class="workflow-image-lightbox-close"
+          title="Close image preview"
+          aria-label="Close image preview"
+          @click="closeImageLightbox"
+        >
+          <IconX :size="20" />
+        </button>
+        <img
+          class="workflow-image-lightbox-image"
+          :src="selectedFileImageUrl"
+          :alt="`Generated ${selectedFileName}`"
+          @click.stop
+        />
+      </div>
     </Teleport>
 
     <div v-if="isWorkflowTerminal(workflow) && !workflow.approval" class="completion-actions" aria-label="Workflow response actions">
@@ -1716,9 +1734,11 @@ const reviewTask = computed(() => getReviewTask(props.workflow, editedFiles.valu
 const reviewLines = computed(() => getReviewLines(reviewTask.value, props.workflow, selectedFile.value?.path || ''))
 const completionTimeLabel = computed(() => getCompletionTimeLabel(props.workflow))
 const imagePreviewFailed = ref(false)
+const imageLightboxOpen = ref(false)
 
 watch([selectedFileImageUrl, selectedFileName], () => {
   imagePreviewFailed.value = false
+  imageLightboxOpen.value = false
 })
 
 watch(editedFiles, (files) => {
@@ -1775,6 +1795,16 @@ const zoomReviewIn = () => {
 
 const zoomReviewOut = () => {
   reviewZoom.value = Math.max(REVIEW_ZOOM_MIN, reviewZoom.value - 10)
+}
+
+const openImageLightbox = () => {
+  if (selectedFileImageUrl.value && !imagePreviewFailed.value) {
+    imageLightboxOpen.value = true
+  }
+}
+
+const closeImageLightbox = () => {
+  imageLightboxOpen.value = false
 }
 
 const resetReviewZoom = () => {
@@ -3568,6 +3598,7 @@ const highlightCode = (value) => {
   display: flex;
   max-width: 100%;
   max-height: 100%;
+  margin: 0;
   align-items: center;
   justify-content: center;
   padding: 12px;
@@ -3575,6 +3606,8 @@ const highlightCode = (value) => {
   border-radius: 12px;
   background: #ffffff;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  cursor: zoom-in;
+  font: inherit;
 }
 
 .workflow-review-image {
@@ -3604,8 +3637,7 @@ const highlightCode = (value) => {
   gap: 8px;
 }
 
-.workflow-review-image-download,
-.workflow-review-image-open {
+.workflow-review-image-download {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3620,11 +3652,51 @@ const highlightCode = (value) => {
   transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
 }
 
-.workflow-review-image-download:hover,
-.workflow-review-image-open:hover {
+.workflow-review-image-download:hover {
   border-color: #6366f1;
   background: #eef2ff;
   color: #4338ca;
+}
+
+.workflow-image-lightbox {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  background: rgba(15, 23, 42, 0.82);
+}
+
+.workflow-image-lightbox-image {
+  display: block;
+  max-width: min(92vw, 1200px);
+  max-height: 90vh;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+  object-fit: contain;
+}
+
+.workflow-image-lightbox-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.workflow-image-lightbox-close:hover {
+  background: rgba(15, 23, 42, 0.8);
 }
 
 .workflow-review-image-caption {
