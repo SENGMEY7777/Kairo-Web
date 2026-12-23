@@ -351,8 +351,28 @@
             </button>
           </div>
 
-          <!-- 5. Code Diff Body -->
-          <div v-if="reviewTask" class="workflow-review-code-body" :style="{ fontSize: `${12 * reviewZoom / 100}px` }">
+          <!-- 5. Generated Image Preview or Code Diff Body -->
+          <div v-if="selectedFileIsImage && selectedFileImageUrl" class="workflow-review-image-preview">
+            <a
+              class="workflow-review-image-link"
+              :href="selectedFileImageUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open generated image"
+            >
+              <img
+                class="workflow-review-image"
+                :src="selectedFileImageUrl"
+                :alt="`Generated ${selectedFileName}`"
+                loading="lazy"
+              />
+            </a>
+            <p class="workflow-review-image-caption">Generated image preview</p>
+          </div>
+          <div v-else-if="selectedFileIsImage" class="workflow-review-empty">
+            The generated image URL is not available for preview.
+          </div>
+          <div v-else-if="reviewTask" class="workflow-review-code-body" :style="{ fontSize: `${12 * reviewZoom / 100}px` }">
             <template v-for="line in reviewLines" :key="line.id">
               <div v-if="line.isUnmodifiedBanner" class="workflow-review-unmodified-pill">
                 <IconChevronUp :size="12" />
@@ -952,6 +972,38 @@ const isImageResultTask = (task) => {
   const tool = String(task?.assigned_tool || task?.assignedTool || '').toLowerCase()
   const title = `${task?.title || ''} ${task?.instruction || ''}`
   return tool === 'imagegenerator' || /\b(?:generate|create)\b[\s\w-]{0,40}\b(?:image|images|photo|photos|picture|pictures)\b/i.test(title)
+}
+
+const IMAGE_FILE_PATTERN = /\.(?:png|jpe?g|gif|webp|svg)$/i
+
+const isImageFile = (filePath) => IMAGE_FILE_PATTERN.test(String(filePath || ''))
+
+const findImageUrl = (value) => {
+  if (!value) return ''
+  if (typeof value === 'string') {
+    const candidate = value.trim()
+    return /^(?:https?:\/\/|\/workspaces\/)/i.test(candidate) ? candidate : ''
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const imageUrl = findImageUrl(item)
+      if (imageUrl) return imageUrl
+    }
+    return ''
+  }
+  if (typeof value !== 'object') return ''
+
+  for (const key of ['imageUrl', 'remoteImageUrl', 'src', 'url']) {
+    const imageUrl = findImageUrl(value[key])
+    if (imageUrl) return imageUrl
+  }
+
+  for (const child of Object.values(value)) {
+    const imageUrl = findImageUrl(child)
+    if (imageUrl) return imageUrl
+  }
+
+  return ''
 }
 
 const isCompletedTask = (task) => ['COMPLETED', 'SUCCESS'].includes(
@@ -1591,6 +1643,24 @@ const selectedFile = computed(() => getSelectedFile(props.workflow, editedFiles.
 const selectedFileName = computed(() => getSelectedFileName(props.workflow, editedFiles.value))
 const selectedFileDir = computed(() => getSelectedFileDir(props.workflow, editedFiles.value))
 const selectedFileStats = computed(() => getSelectedFileStats(props.workflow, editedFiles.value))
+const selectedFileIsImage = computed(() => isImageFile(selectedFile.value?.path))
+const selectedFileImageUrl = computed(() => {
+  if (!selectedFileIsImage.value) return ''
+
+  const task = getReviewTask(props.workflow, editedFiles.value)
+  const output = getTaskPayload(task, [
+    'tool_output',
+    'toolOutput',
+    'output_data',
+    'outputData',
+    'output_payload',
+    'outputPayload',
+    'result',
+    'output',
+  ])
+
+  return findImageUrl(output)
+})
 const fileStatsById = computed(() => Object.fromEntries(
   editedFiles.value.map((file) => [file.id, getFileStats(file, props.workflow)]),
 ))
@@ -3435,6 +3505,47 @@ const highlightCode = (value) => {
 .pill-stats {
   color: #71717a;
   font-weight: 600;
+}
+
+.workflow-review-image-preview {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow: auto;
+  padding: 28px;
+  background: #f8fafc;
+}
+
+.workflow-review-image-link {
+  display: flex;
+  max-width: 100%;
+  max-height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.workflow-review-image {
+  display: block;
+  width: auto;
+  max-width: min(100%, 720px);
+  height: auto;
+  max-height: min(62vh, 620px);
+  object-fit: contain;
+}
+
+.workflow-review-image-caption {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
 }
 
 .workflow-review-code-body {
