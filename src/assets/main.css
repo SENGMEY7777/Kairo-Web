@@ -1460,6 +1460,107 @@
 .typing-dots i:nth-child(2) { animation-delay: .2s; }
 .typing-dots i:nth-child(3) { animation-delay: .4s; }
 
+.image-generation-loading {
+  width: min(100%, 720px);
+  color: #1f2937;
+}
+
+.image-generation-loading-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.image-generation-sparkles {
+  color: #2563eb;
+  letter-spacing: 3px;
+  animation: image-generation-sparkle 1.3s ease-in-out infinite;
+}
+
+.image-generation-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 25% 30%, rgba(96, 165, 250, 0.22), transparent 34%),
+    radial-gradient(circle at 72% 62%, rgba(232, 121, 249, 0.2), transparent 38%),
+    linear-gradient(135deg, #f8fafc, #ffffff 46%, #f1f5f9);
+  box-shadow: 0 12px 36px rgba(148, 163, 184, 0.12);
+}
+
+.image-generation-preview::before {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(59, 130, 246, 0.18) 1px, transparent 1px);
+  background-size: 12px 12px;
+  content: '';
+  opacity: 0.4;
+  animation: image-generation-dots 2.8s ease-in-out infinite;
+}
+
+.image-generation-preview-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 42%;
+  height: 42%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  filter: blur(26px);
+  transform: translate(-50%, -50%);
+  animation: image-generation-glow 2.2s ease-in-out infinite;
+}
+
+.image-generation-preview-sheen {
+  position: absolute;
+  inset: -30% -20%;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%);
+  transform: translateX(-75%) rotate(8deg);
+  animation: image-generation-sheen 1.8s ease-in-out infinite;
+}
+
+.image-generation-loading-caption {
+  display: block;
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@keyframes image-generation-sparkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes image-generation-dots {
+  0%, 100% { opacity: 0.22; transform: scale(1); }
+  50% { opacity: 0.52; transform: scale(1.04); }
+}
+
+@keyframes image-generation-glow {
+  0%, 100% { opacity: 0.45; transform: translate(-50%, -50%) scale(0.82); }
+  50% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+@keyframes image-generation-sheen {
+  0% { transform: translateX(-75%) rotate(8deg); }
+  100% { transform: translateX(75%) rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-generation-sparkles,
+  .image-generation-preview::before,
+  .image-generation-preview-glow,
+  .image-generation-preview-sheen {
+    animation: none;
+  }
+}
+
 @keyframes blink {
   0%, 80%, 100% { opacity: .3; transform: translateY(0); }
   40% { opacity: 1; transform: translateY(-3px); }
