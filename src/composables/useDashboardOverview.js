@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, ApiError } from '@/services/api'
 import { createSocketClient } from '@/services/socket'
+import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { getWorkflowRunId } from '@/utils/workflow'
 
@@ -16,6 +17,10 @@ const collectionFrom = (response, keys = []) => {
 }
 
 const normalizedStatus = (run) => String(run?.status || '').toUpperCase()
+const toNonNegativeNumber = (value) => {
+  const number = Number(value)
+  return Number.isFinite(number) ? Math.max(0, number) : 0
+}
 
 export function useDashboardOverview() {
   const runs = ref([])
@@ -23,9 +28,37 @@ export function useDashboardOverview() {
   const loading = ref(true)
   const isRefreshing = ref(false)
   const errorMessage = ref('')
+  const auth = useAuthStore()
   const chatStore = useChatStore()
 
   const chatSessionsCount = computed(() => chatStore.sessions?.length || 0)
+
+  const userTokenUsage = computed(() => {
+    const currentUserId = String(auth.user?.id || auth.user?.user_id || '').trim()
+    const userRuns = currentUserId
+      ? runs.value.filter((run) => String(run.user_id || run.userId || '').trim() === currentUserId)
+      : runs.value
+
+    // Standard users receive user-scoped runs from the backend. The fallback
+    // keeps compatibility with older responses that omit user_id.
+    const scopedRuns = currentUserId && userRuns.length === 0 && !auth.isPrivileged
+      ? runs.value
+      : userRuns
+
+    return {
+      runCount: scopedRuns.length,
+      totalTokens: scopedRuns.reduce(
+        (sum, run) => sum + toNonNegativeNumber(run.total_tokens ?? run.totalTokens),
+        0,
+      ),
+      totalCost: scopedRuns.reduce(
+        (sum, run) => sum + toNonNegativeNumber(
+          run.total_cost_usd ?? run.estimated_cost_usd ?? run.totalCostUsd,
+        ),
+        0,
+      ),
+    }
+  })
 
   const metrics = computed(() => {
     const totalRuns = runs.value.length
@@ -56,6 +89,7 @@ export function useDashboardOverview() {
       activeTasks,
       totalTokens,
       totalCost,
+      userTokenUsage: userTokenUsage.value,
       pendingApprovals: approvals.value.length,
     }
   })
@@ -154,6 +188,7 @@ export function useDashboardOverview() {
     isRefreshing,
     errorMessage,
     chatSessionsCount,
+    userTokenUsage,
     metrics,
     manualRefresh,
   }
