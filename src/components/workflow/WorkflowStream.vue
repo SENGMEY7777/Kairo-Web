@@ -3567,11 +3567,13 @@ const highlightCode = (value) => {
 
 .workflow-review-image-link {
   display: flex;
+  width: min(100%, 1120px);
   max-width: 100%;
-  max-height: 100%;
+  max-height: calc(100vh - 180px);
   margin: 0;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
@@ -3581,10 +3583,10 @@ const highlightCode = (value) => {
 
 .workflow-review-image {
   display: block;
-  width: auto;
-  max-width: min(100%, 720px);
+  width: 100%;
+  max-width: 100%;
   height: auto;
-  max-height: min(62vh, 620px);
+  max-height: calc(100vh - 204px);
   object-fit: contain;
 }
 
