@@ -2,10 +2,6 @@
   <div class="auth-page oauth-callback-page">
     <section class="auth-panel">
       <div class="auth-form oauth-callback-card">
-        <div class="brand">
-          <BrandMark />
-          <span>KAIRO</span>
-        </div>
         <h2>{{ errorMessage ? 'Google sign-in failed' : 'Signing you in…' }}</h2>
         <p class="lead">
           {{ errorMessage || 'Completing your secure Google authentication.' }}
@@ -21,7 +17,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import BrandMark from '@/components/branding/BrandMark.vue'
 import { isInternalRedirect } from '@/app/router'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
