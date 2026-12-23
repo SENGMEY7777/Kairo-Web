@@ -354,6 +354,7 @@
           <!-- 5. Generated Image Preview or Code Diff Body -->
           <div v-if="selectedFileIsImage && selectedFileImageUrl" class="workflow-review-image-preview">
             <a
+              v-if="!imagePreviewFailed"
               class="workflow-review-image-link"
               :href="selectedFileImageUrl"
               target="_blank"
@@ -361,12 +362,39 @@
               title="Open generated image"
             >
               <img
+                :key="selectedFileImageUrl"
                 class="workflow-review-image"
                 :src="selectedFileImageUrl"
                 :alt="`Generated ${selectedFileName}`"
                 loading="lazy"
+                @error="imagePreviewFailed = true"
+                @load="imagePreviewFailed = false"
               />
             </a>
+            <div v-if="imagePreviewFailed" class="workflow-review-image-error" role="status">
+              Preview unavailable. You can still download the generated file.
+            </div>
+            <div class="workflow-review-image-actions">
+              <a
+                class="workflow-review-image-download"
+                :href="selectedFileImageUrl"
+                :download="selectedFileName"
+                title="Download generated image"
+              >
+                <IconDownload :size="15" />
+                <span>Download</span>
+              </a>
+              <a
+                class="workflow-review-image-open"
+                :href="selectedFileImageUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open generated image"
+              >
+                <IconExternalLink :size="15" />
+                <span>Open</span>
+              </a>
+            </div>
             <p class="workflow-review-image-caption">Generated image preview</p>
           </div>
           <div v-else-if="selectedFileIsImage" class="workflow-review-empty">
@@ -532,6 +560,7 @@ import {
   IconColumns,
   IconCopy,
   IconDots,
+  IconDownload,
   IconExternalLink,
   IconFile,
   IconFileDiff,
@@ -993,7 +1022,7 @@ const findImageUrl = (value) => {
   }
   if (typeof value !== 'object') return ''
 
-  for (const key of ['imageUrl', 'remoteImageUrl', 'src', 'url']) {
+  for (const key of ['imageUrl', 'image_url', 'remoteImageUrl', 'remote_image_url', 'src', 'url']) {
     const imageUrl = findImageUrl(value[key])
     if (imageUrl) return imageUrl
   }
@@ -1004,6 +1033,14 @@ const findImageUrl = (value) => {
   }
 
   return ''
+}
+
+const getWorkspaceImageUrl = (filePath) => {
+  const normalizedPath = String(filePath || '').trim().replaceAll('\\', '/')
+  const match = normalizedPath.match(/(?:^|\/)(?:kairo-workspaces|workspaces)\/([A-Za-z0-9_-]{1,128})\/([^/?#]+)$/i)
+  if (!match) return ''
+
+  return `/workspaces/${match[1]}/${encodeURIComponent(match[2])}`
 }
 
 const isCompletedTask = (task) => ['COMPLETED', 'SUCCESS'].includes(
@@ -1660,6 +1697,8 @@ const selectedFileImageUrl = computed(() => {
   ])
 
   return findImageUrl(output)
+    || findImageUrl(task)
+    || getWorkspaceImageUrl(selectedFile.value?.path)
 })
 const fileStatsById = computed(() => Object.fromEntries(
   editedFiles.value.map((file) => [file.id, getFileStats(file, props.workflow)]),
@@ -1676,6 +1715,11 @@ const visiblePartialFiles = computed(() => (
 const reviewTask = computed(() => getReviewTask(props.workflow, editedFiles.value))
 const reviewLines = computed(() => getReviewLines(reviewTask.value, props.workflow, selectedFile.value?.path || ''))
 const completionTimeLabel = computed(() => getCompletionTimeLabel(props.workflow))
+const imagePreviewFailed = ref(false)
+
+watch([selectedFileImageUrl, selectedFileName], () => {
+  imagePreviewFailed.value = false
+})
 
 watch(editedFiles, (files) => {
   if (reviewFileId.value && files.some((file) => String(file.id) === String(reviewFileId.value))) {
@@ -3540,6 +3584,47 @@ const highlightCode = (value) => {
   height: auto;
   max-height: min(62vh, 620px);
   object-fit: contain;
+}
+
+.workflow-review-image-error {
+  width: min(100%, 520px);
+  padding: 22px 24px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  text-align: center;
+}
+
+.workflow-review-image-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.workflow-review-image-download,
+.workflow-review-image-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.workflow-review-image-download:hover,
+.workflow-review-image-open:hover {
+  border-color: #6366f1;
+  background: #eef2ff;
+  color: #4338ca;
 }
 
 .workflow-review-image-caption {
