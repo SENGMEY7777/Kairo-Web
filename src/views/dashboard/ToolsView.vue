@@ -7,12 +7,7 @@
           <h1>Tool Integrations</h1>
           <p>Configure agent capabilities, manage execution privileges, and monitor tool usage.</p>
         </div>
-        <button class="primary-btn" type="button" @click="saveConfiguration">
-          <IconCheck :size="14" /> Save Changes
-        </button>
       </div>
-
-      <div v-if="statusMessage" class="inline-success">{{ statusMessage }}</div>
 
       <!-- Overview Header Cards -->
       <div class="stats-grid">
@@ -88,7 +83,6 @@
 import { ref } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import {
-  IconCheck,
   IconShieldCheck,
   IconDatabase,
   IconSearch,
@@ -185,15 +179,6 @@ const tools = ref([
 const toggleTool = (tool) => {
   tool.enabled = !tool.enabled
 }
-
-const statusMessage = ref('')
-
-const saveConfiguration = () => {
-  statusMessage.value = 'Tool integration settings updated successfully.'
-  setTimeout(() => {
-    statusMessage.value = ''
-  }, 3000)
-}
 </script>
 
 <style scoped>
@@ -244,16 +229,6 @@ const saveConfiguration = () => {
   margin-top: 5px;
   font-size: 11.5px;
   color: #9ca3af;
-}
-
-.inline-success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  margin-bottom: 18px;
 }
 
 .tools-grid {
