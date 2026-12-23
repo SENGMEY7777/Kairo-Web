@@ -162,7 +162,6 @@
                 <span class="cell-activity-dot" aria-hidden="true"></span>
                 <span class="cell-activity-copy">
                   <strong>{{ formatActivityMethod(row.last_activity_method, row.last_activity_status) }}</strong>
-                  <small>{{ formatActivityDate(value) }}</small>
                 </span>
               </span>
             </template>
@@ -558,30 +557,6 @@ const formatDate = (value) => {
     hour: 'numeric',
     minute: '2-digit',
   }).format(date)
-}
-
-const isToday = (value) => {
-  if (!value) return false
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return false
-  const now = new Date()
-  return date.getFullYear() === now.getFullYear()
-    && date.getMonth() === now.getMonth()
-    && date.getDate() === now.getDate()
-}
-
-const formatTimeOnly = (value) => {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-}
-
-const formatActivityDate = (value) => {
-  if (isToday(value)) return `Today, ${formatTimeOnly(value)}`
-  return formatDate(value)
 }
 
 const formatActivityMethod = (method, status) => {
@@ -984,20 +959,12 @@ onMounted(() => load(1))
 
 .cell-activity-copy {
   display: grid;
-  gap: 2px;
   line-height: 1.2;
 }
 
 .cell-activity-copy strong {
   font-size: 12.5px;
   font-weight: 650;
-  white-space: nowrap;
-}
-
-.cell-activity-copy small {
-  color: #64748b;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
