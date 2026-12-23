@@ -35,11 +35,13 @@
 
     <div class="soft-card stat-card">
       <div class="stat-header">
-        <span class="stat-label">Token Consumption</span>
-        <span class="stat-badge purple">{{ formatTokens(metrics.totalTokens) }}</span>
+        <span class="stat-label">My Token Usage</span>
+        <span class="stat-badge purple">{{ formatTokens(metrics.userTokenUsage?.totalTokens ?? 0) }}</span>
       </div>
-      <div class="stat-value">{{ formatTokens(metrics.totalTokens) }}</div>
-      <div class="stat-desc">Est. cost {{ formatCost(metrics.totalCost) }} · {{ metrics.totalRuns }} runs</div>
+      <div class="stat-value">{{ formatTokens(metrics.userTokenUsage?.totalTokens ?? 0) }}</div>
+      <div class="stat-desc">
+        Cost {{ formatCost(metrics.userTokenUsage?.totalCost ?? 0) }} · {{ metrics.userTokenUsage?.runCount ?? 0 }} runs
+      </div>
     </div>
   </div>
 </template>
