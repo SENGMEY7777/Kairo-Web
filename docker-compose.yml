@@ -87,6 +87,9 @@ services:
     environment:
       # Vite proxies browser API and Socket.IO traffic to the backend service.
       VITE_API_PROXY_TARGET: http://kairo-api:5000
+      # This URL is used by the browser, so it must be reachable from the host,
+      # not the internal Docker service hostname.
+      VITE_OAUTH_BASE_URL: http://localhost:${BACKEND_PORT:-8082}
       # Polling keeps file updates reliable through Docker Desktop bind mounts.
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "500"
