@@ -73,7 +73,7 @@
             <a
               class="oauth-button"
               :class="{ 'is-loading': pendingOAuth === 'google' }"
-              :href="`${apiBaseUrl}/developer/auth/google`"
+              :href="`${oauthBaseUrl}/developer/auth/google`"
               :aria-busy="pendingOAuth === 'google' ? 'true' : undefined"
               @click="handleOAuthClick($event, 'google')"
             >
@@ -84,7 +84,7 @@
             <a
               class="oauth-button"
               :class="{ 'is-loading': pendingOAuth === 'github' }"
-              :href="`${apiBaseUrl}/developer/auth/github`"
+              :href="`${oauthBaseUrl}/developer/auth/github`"
               :aria-busy="pendingOAuth === 'github' ? 'true' : undefined"
               @click="handleOAuthClick($event, 'github')"
             >
@@ -283,7 +283,7 @@ import BrandMark from '@/components/branding/BrandMark.vue'
 import AuthShowcase from '@/components/auth/AuthShowcase.vue'
 import OAuthProviderIcon from '@/components/auth/OAuthProviderIcon.vue'
 import { isInternalRedirect } from '@/app/router'
-import { api, apiBaseUrl, ApiError } from '@/services/api'
+import { api, oauthBaseUrl, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
