@@ -26,6 +26,37 @@ const normalizeApiBaseUrl = (value) => {
 
 const API_BASE_URL = normalizeApiBaseUrl(configuredApiBaseUrl)
 
+const normalizeOAuthBaseUrl = (value) => {
+  const candidate = String(value || '').trim()
+
+  if (/^https?:\/\//i.test(candidate)) {
+    try {
+      const parsed = new URL(candidate)
+      const path = parsed.pathname.replace(/\/+$/, '')
+
+      if (!path || path === '/') parsed.pathname = '/api/v1'
+      else if (path === '/api') parsed.pathname = '/api/v1'
+      else if (!path.endsWith('/api/v1')) parsed.pathname = `${path}/api/v1`
+
+      parsed.search = ''
+      parsed.hash = ''
+      return parsed.toString().replace(/\/$/, '')
+    } catch {
+      // Fall through to the same-origin API URL.
+    }
+  }
+
+  if (/^https?:\/\//i.test(API_BASE_URL)) return API_BASE_URL
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}${API_BASE_URL}`
+}
+
+const configuredOAuthBaseUrl = String(
+  import.meta.env.VITE_OAUTH_BASE_URL || '',
+).trim()
+const OAUTH_BASE_URL = normalizeOAuthBaseUrl(configuredOAuthBaseUrl)
+
 export class ApiError extends Error {
   constructor(message, status = 0, code = 'API_ERROR', details = null, retryAfter = null) {
     super(message)
@@ -356,4 +387,5 @@ export const api = {
 }
 
 export const apiBaseUrl = API_BASE_URL
+export const oauthBaseUrl = OAUTH_BASE_URL
 export default api
