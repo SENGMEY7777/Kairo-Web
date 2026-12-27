@@ -195,7 +195,7 @@
           <a
             class="guest-login-provider"
             :class="{ 'is-loading': pendingGuestOAuth === 'google' }"
-            :href="`${apiBaseUrl}/developer/auth/google`"
+            :href="`${oauthBaseUrl}/developer/auth/google`"
             :aria-busy="pendingGuestOAuth === 'google' ? 'true' : undefined"
             @click="handleGuestOAuthClick($event, 'google')"
           >
@@ -206,7 +206,7 @@
           <a
             class="guest-login-provider"
             :class="{ 'is-loading': pendingGuestOAuth === 'github' }"
-            :href="`${apiBaseUrl}/developer/auth/github`"
+            :href="`${oauthBaseUrl}/developer/auth/github`"
             :aria-busy="pendingGuestOAuth === 'github' ? 'true' : undefined"
             @click="handleGuestOAuthClick($event, 'github')"
           >
@@ -720,7 +720,7 @@ import {
   IconBook,
   IconChartBar,
 } from '@tabler/icons-vue'
-import { api, apiBaseUrl, ApiError } from '@/services/api'
+import { api, oauthBaseUrl, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useProjectsStore } from '@/stores/projects'
